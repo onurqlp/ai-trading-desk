@@ -39,7 +39,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% 0%,#171305 0%,#050505 55
 .hex{width:36px;height:36px;border:1px solid var(--gold);background:#120f06;display:grid;place-items:center;clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);box-shadow:0 0 14px var(--glow);color:var(--gold);font-size:16px;font-weight:800}
 .flow{stroke:var(--gold);stroke-width:2;stroke-dasharray:5 11;animation:flow 1.4s linear infinite;filter:drop-shadow(0 0 4px var(--gold))}
 @keyframes flow{to{stroke-dashoffset:-32}}
-.center-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;z-index:3;pointer-events:none;background:rgba(8,7,4,.86);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+.center-card{position:absolute;left:50%;top:80%;transform:translate(-50%,-50%);text-align:center;z-index:3;pointer-events:none;background:rgba(8,7,4,.92);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
 .center-card .v{color:var(--gold);font-size:16px;font-weight:800}
 .center-card .l{color:var(--mut);font-size:9px}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -225,7 +225,8 @@ function candleChart(svg,rows,sym,last){
   sub.forEach((r,i)=>{ema=ema*0.75+(+r[4])*0.25; pts.push(`${(x(i)+bw/2).toFixed(1)},${y(ema).toFixed(1)}`);});
   s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#f5c542" stroke-width="1.4" opacity=".85"/>`;
   s+=`<text x="${W-5}" y="14" text-anchor="end" font-size="9" fill="#f5c542">${fmt(+sub[n-1][4],1)}</text>`;
-  s+=`<text x="4" y="${H-2}" font-size="8" fill="#8f7d4c">8s · ${sym} · ${n} MUM · EMA8</text></svg>`;
+  s+=`<rect x="2" y="2" width="150" height="14" fill="#080807" opacity=".92"/>`;
+  s+=`<text x="4" y="12" font-size="8" fill="#8f7d4c">8s · ${sym} · ${n} MUM · EMA8</text></svg>`;
   return s;
 }
 
