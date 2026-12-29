@@ -247,7 +247,7 @@ function candleChart(svg,rows,sym,last){
   const W=460,H=130,pb=28;
   const hi=Math.max(...sub.map(r=>r[2])), lo=Math.min(...sub.map(r=>r[3]));
   const rng=(hi-lo)||1, y=v=>8+(hi-v)/rng*(H-pb-12), x=i=>8+i*(W-16)/n;
-  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${sym} 8 saatlik mum ve hacim grafiği">`;
+  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${sym} 1 dakikalık mum ve hacim grafiği">`;
   for(let k=0;k<3;k++){const yy=8+k*(H-pb-12)/2; s+=`<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="#221c0c" stroke-width="1"/>`;}
   const bw=Math.max(2,(W-16)/n*0.62);
   sub.forEach((r,i)=>{
@@ -264,7 +264,7 @@ function candleChart(svg,rows,sym,last){
   s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#f5c542" stroke-width="1.4" opacity=".85"/>`;
   s+=`<text x="${W-5}" y="14" text-anchor="end" font-size="9" fill="#f5c542">${fmt(+sub[n-1][4],1)}</text>`;
   s+=`<rect x="2" y="2" width="150" height="14" fill="#080807" opacity=".92"/>`;
-  s+=`<text x="4" y="12" font-size="8" fill="#8f7d4c">8 saat · ${sym} · ${n} MUM · EMA8</text></svg>`;
+  s+=`<text x="4" y="12" font-size="8" fill="#8f7d4c">1 dk · ${sym} · ${n} MUM · EMA8</text></svg>`;
   return s;
 }
 
@@ -278,8 +278,8 @@ function spark(vals,up){
 async function render(){
   try{
     const [klB,klE,fund,prem,adlR,byR,okR,stR]=await Promise.allSettled([
-      get(B+'klines?symbol=BTCUSDT&interval=8h&limit=40',25000),
-      get(B+'klines?symbol=ETHUSDT&interval=8h&limit=40',25000),
+      get(B+'klines?symbol=BTCUSDT&interval=1m&limit=60',25000),
+      get(B+'klines?symbol=ETHUSDT&interval=1m&limit=60',25000),
       get(B+'fundingRate?symbol=BTCUSDT&limit=2',25000),
       get(B+'premiumIndex',25000),
       get(B+'symbolAdlRisk',25000),
@@ -301,7 +301,7 @@ async function render(){
     const btcTimeStatus=sourceAge===null||sourceAge< -30000?'ZAMAN BELİRSİZ':sourceAge>120000?'ESKİ BTC VERİSİ':'BTC kaynak '+Math.max(0,Math.floor(sourceAge/1000))+' sn';
     $('balance').textContent=numeric(btc?.markPrice)?'$'+fmt(btc.markPrice,1):'—';
     $('subbal').textContent=`baz ${pct(baseOf(btc),4)} · ADL ${adlMap.BTCUSDT||'—'} · ${btcTimeStatus} · paper-only`;
-    $('meta').textContent=`${DAY()} · ${TR()} TR · ${kb||ke?'8 SAAT MUM VERİSİ':'MUM VERİSİ YOK'} · PAPER`;
+    $('meta').textContent=`${DAY()} · ${TR()} TR · ${kb||ke?'1 DK MUM VERİSİ':'MUM VERİSİ YOK'} · PAPER`;
     $('meta').title=snapshot+(numeric(btc?.time)&&Number.isFinite(new Date(+btc.time).getTime())?' · BTC kaynak zamanı: '+new Date(+btc.time).toISOString():' · BTC kaynak zamanı yok');
     $('snapshot').textContent=snapshot;
     const nodesL=CORE.map(s=>({short:s.replace('USDT',''),unknown:rateOf(premMap,s)===null,bad:rateOf(premMap,s)!==null&&Math.abs(rateOf(premMap,s))>=0.0005}));
