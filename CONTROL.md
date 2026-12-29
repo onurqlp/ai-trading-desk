@@ -47,3 +47,11 @@ risk limitleri sabit ve AI'dan bağımsız · sırlar yalnızca env.
 - **Adım 7:** `scheduler --once` → `market_data: OK`, `anomaly_scanner: OK`, `daily_report: OK`; `state/heartbeat.json`, `reports/daily_*.md`, `live/state.json` güncellendi
 - **Adım 8:** `09_telegram --dry-run` → `network_calls: 0`, `commands_enabled: false`, `env_ready: false`, `reports/telegram_preview.md` (572 karakter); `--send` env olmadan `sent: false`; 3 sa cooldown testi PASS. 03/04 tamamlandı: canlı RSS/Binance duyuru (`20 haber`, 3 kaynak, `mean_score=-0,1`, CoinDesk hatasında graceful degrade), 5 deterministik hipotez (`prompt_version=desk-hyp-v1`, `seed=2026`).
 - **Tüm CONTROL.md adımları PASS (0–8).**
+
+## Gate 2–6 kapanış (29 Ara 2026 22:40 TR)
+- **Gate 2:** `gate2_dot_ic_qc_sonuc.md` — Dot 6 Astra 6.2 alt ajanı; ilk canlı 6/6 FAIL → yerel aday (`0495086a…`) 6/6 PASS + 22:24 ayrı GO ile A3/A4 çekirdek düzeltmeleri.
+- **Gate 3:** `qc_12_alt_ajan.md` — 12 bağımsız salt-okunur alt ajan QC: 10 doğrudan PASS, 2 (QC4/QC12) `03ec23d` ile çözüldü, **0 bloke FAIL**, 1 bilinen görsel sadakat HOLD (QC1).
+- **Gate 4:** Dot REZERVE (`session.prompt`, `delivered: true`); yeni üretim/yayın yok.
+- **Gate 5:** Son kontrol — `GIT_STATUS=0`, `161 passed`, `REGRESSION_PASS`, `RISK_SELF_TEST_PASS`, Telegram dry-run `network_calls=0`, canlı HTTP 200 + SHA `0495086a…`, Vercel `dpl_33HrbtPJ1ftLtcTPwdG56QTteXa2 READY`.
+- **Gate 6:** Teslim — canlı URL, GitHub `03ec23d`, 12'li QC tablosu, kanıtlar ve bilinen sınırlar.
+- **Bilinen sınırlar:** (1) 2026 araştırma serisi 524/1081 → `RESEARCH_BLOCKED` (fail-closed, uydurma bar yok); (2) HUD video ile piksel/animasyon birebir değil (sağ radar 6 düğüm, mobil KPI 3 sütun); (3) 7/24 için PC uykusuz veya VPS; (4) statik `state.json` yerel masa turuyla güncellenir, otomatik senkron değil; (5) Telegram opt-in, son aşamada dry-run.
