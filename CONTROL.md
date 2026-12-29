@@ -39,7 +39,8 @@ risk limitleri sabit ve AI'dan bağımsız · sırlar yalnızca env.
 - **Adım 0:** `VENV_OK 4.6.0 3.1.2 2.0.1`; `10 passed in 1.09s`
 - **Adım 1:** Binance klines/funding/premiumIndex/ADL `CORS=*`, OKX/Bybit `CORS=https://example.vercel.app`, 6/6 HTTP 200
 - **Adım 2:** `BACKFILL_OK rows=524`; `candles=524`, `funding=524`
-- **Adım 3:** `https://ai-trading-desk-onurqlp-7179.vercel.app/` → HTTP 200, `LEN=12962`, tarayıcıda gerçek tablolar (30x/40x/50x, 8 parite spread/funding/ADL), `console: []` (0 hata), sayaç 30→16→20 sn ve BTC mark 47.932,3 → 47.918,2 (otomatik yenileme doğrulandı)
+- **Adım 3 (Gate 1 · altın-siyah dot HUD):** `https://ai-trading-desk-onurqlp-7179.vercel.app/` → HTTP 200, commit `5b4f181`, tarayıcı ekran görüntüsü: çift dönen altın radar + merkez altıgen ✓ + dot/nokta vurguları + BTC/ETH gerçek 8s mum grafikleri + laboratuvar şeridi + token/funding/paper-log üçlüsü; `console: []` (0 hata), sayaç 30→22→24 sn ve BTC mark 47.935,3 → 47.945,2 (otomatik yenileme doğrulandı); `paper_log`: `21:57 BTCUSDT BUY 96$`.
+- **Gate 2 hazır:** `desk/dot_ic_qc.md` — Dot'un 6 Astra 6.2 alt ajanı için çapraz QC listesi, komutları, rapor şablonu ve devir promptu (henüz çalıştırılmadı).
 - **Adım 4:** `https://github.com/onurqlp/ai-trading-desk`, commit `7f98780` + `13e5e23`; `.gitignore` ile `.venv/`, `*.db`, `state/`, `reports/`, `.env*` hariç
 - **Adım 5:** `REGRESSION_PASS` 5/5 (524; 1,32%; 39,12%; 1,49%; 93,7%); `desk.pipeline --research` → 5 hipotez, **5 REJECT** (maliyet + OOS + çoklu-test kapası çalışıyor)
 - **Adım 6:** `RISK_SELF_TEST_PASS`; AST taramasında private alan/emir ucu **0**; paper demo `FILLED_PAPER`, 48.000 notional `REJECTED`
