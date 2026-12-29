@@ -49,7 +49,12 @@ body{margin:0;background:radial-gradient(ellipse at 50% 0%,#171305 0%,#050505 55
 .kpi .l{color:var(--mut);font-size:9px;letter-spacing:.06em}
 .decision{display:inline-block;background:linear-gradient(180deg,#f7cf5a,#c58f12);color:#171103;font-weight:800;border-radius:4px;padding:2px 8px;font-size:10px;box-shadow:0 0 10px var(--glow)}
 .charts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px}
-.chart{border:1px solid var(--line);border-radius:6px;background:#080807;padding:6px}
+.chart{border:1px solid var(--line);border-radius:6px;background:#080807;padding:6px;position:relative;overflow:hidden}
+.chart::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.55;animation:scan 3.2s linear infinite;pointer-events:none}
+@keyframes scan{0%{transform:translateY(0)}100%{transform:translateY(150px)}}
+.flash-up{color:var(--grn)!important;text-shadow:0 0 16px rgba(58,214,160,.65)}
+.flash-dn{color:var(--red)!important;text-shadow:0 0 16px rgba(239,77,77,.65)}
+.tick{font-size:9px;color:var(--grn);letter-spacing:.04em}
 .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:10px}
 .ch b{color:var(--gold)}
 .badge{font-size:9px;border:1px solid var(--gold2);color:var(--gold);border-radius:3px;padding:1px 5px;background:#171205}
@@ -161,6 +166,7 @@ footer{padding:6px 10px 10px;border-top:1px solid var(--line);color:var(--mut);f
   <footer>
     <span id="clock" role="status" aria-live="polite">Veri bekleniyor</span><span id="snapshot">Paper snapshot: bekleniyor</span>
     <span id="countdown">30 sn</span>
+    <span class="tick" id="tickState">CANLI TİK · 2 sn</span>
     <span>Kaynak: Binance / OKX / Bybit açık API + DuckDB snapshot · Gate 2 denetimi: 524/1081 8 saatlik araştırma mumu; süre/funding doğrulanmadı, deney sonuçları ön bulgu · gerçek emir yok, yatırım tavsiyesi değildir</span>
   </footer>
 </div></div>
@@ -310,9 +316,10 @@ async function render(){
       `<div class="kpi"><div class="v">${fmt(consensus,2)}</div><div class="l">UZLAŞI</div></div>`+
       `<div class="kpi"><div class="v">${nExp}</div><div class="l">DENEY</div></div>`+
       `<div class="kpi"><div class="v"><span class="decision">${!st?'DURUM YOK':st.rejected>0?'RED '+nRej+'/'+nExp:'PAPER · İZLE'}</span></div><div class="l">KARAR · KABUL ${nAcc}</div></div>`;
+    window._rows={BTCUSDT:kb||[],ETHUSDT:ke||[]};
     $('charts').innerHTML=['BTCUSDT','ETHUSDT'].map((sym,i)=>{
       const rows=(i?ke:kb)||[], f=rateOf(premMap,sym);
-      return `<div class="chart"><div class="ch"><b>${sym}</b><span class="mut">FUNDING ${pct(f,4)} · BAZ ${pct(baseOf(premMap[sym]),3)}</span><span class="badge hold">PAPER</span></div>${candleChart(null,rows,sym)}</div>`;
+      return `<div class="chart" id="chart_${sym}"><div class="ch"><b>${sym}</b><span class="mut" id="px_${sym}">FUNDING ${pct(f,4)} · BAZ ${pct(baseOf(premMap[sym]),3)}</span><span class="badge hold">PAPER</span></div><div id="svg_${sym}">${candleChart(null,rows,sym)}</div></div>`;
     }).join('');
     $('stData').textContent=`${rates.length}/${CORE.length}`;
     $('stAnom').textContent=countText(st,'anomalies');
@@ -359,7 +366,40 @@ async function render(){
   }
 }
 function tick(){countdown--; if(countdown<=0){countdown=30;render();} $('countdown').textContent=countdown+' sn';}
-render(); setInterval(tick,1000);
+let tickBusy=false, lastPx={};
+async function liveTick(){
+  if(tickBusy) return; tickBusy=true;
+  try{
+    const [a,b]=await Promise.allSettled([
+      get(B+'ticker/price?symbol=BTCUSDT',1500),
+      get(B+'ticker/price?symbol=ETHUSDT',1500)
+    ]);
+    for(const [sym,res] of [['BTCUSDT',a],['ETHUSDT',b]]){
+      const d=ok(res), p=numeric(d?.price)?+d.price:null;
+      if(p===null) continue;
+      const prev=lastPx[sym]; lastPx[sym]=p;
+      const rows=(window._rows&&window._rows[sym])||[];
+      if(rows.length){
+        const r=rows.map(x=>x.slice());
+        const last=r[r.length-1]; last[4]=String(p);
+        last[2]=String(Math.max(+last[2],p)); last[3]=String(Math.min(+last[3],p));
+        const el=$('svg_'+sym); if(el) el.innerHTML=candleChart(null,r,sym);
+      }
+      const px=$('px_'+sym); if(px) px.textContent='CANLI $'+fmt(p,1)+' · 2 sn';
+      if(sym==='BTCUSDT'){
+        const bal=$('balance'); bal.textContent='$'+fmt(p,1);
+        if(prev!==undefined&&prev!==p){
+          bal.classList.remove('flash-up','flash-dn');
+          void bal.offsetWidth;
+          bal.classList.add(p>prev?'flash-up':'flash-dn');
+        }
+      }
+    }
+    $('tickState').textContent='CANLI TİK · '+TR();
+  }catch(e){ $('tickState').textContent='TİK BEKLENİYOR'; }
+  finally{ tickBusy=false; }
+}
+render(); liveTick(); setInterval(tick,1000); setInterval(liveTick,2000);
 </script>
 </body>
 </html>
