@@ -1,9 +1,11 @@
 {
-  "updated_tr": "2026-12-29 22:00 TR",
-  "last_scan": "canlı piyasa aktif · yerel masa başlangıç",
+  "updated_tr": "2026-12-29 21:56:30 TR",
+  "last_scan": "2026-12-29 21:56:30 TR",
   "experiments": 0,
   "accepted": 0,
   "rejected": 0,
-  "paper_note": "paper-only · gerçek emir yok",
-  "last_report": "—"
+  "anomalies": 0,
+  "paper_orders": 0,
+  "paper_note": "0 paper emir · gerçek emir 0",
+  "last_report": "daily_2026-12-29.md"
 }

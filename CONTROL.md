@@ -5,14 +5,14 @@ Bir adım FAIL ise sonraki adıma geçilmez; hata giderilip tekrar çalıştır�
 
 | Adım | İş | Komut / Yöntem | PASS kriteri | Durum |
 |---|---|---|---|---|
-| 0 | Ortam | `python -m venv desk/.venv`; pip install | `pytest -q` hatasız, tüm modüller import edilebilir | ⬜ |
-| 1 | Açık API + CORS | Binance/OKX/Bybit public uçlarına Vercel `Origin` ile istek | 6 uç HTTP 200 + CORS izinli; anahtar gerekmez | ⬜ |
-| 2 | Veri deposu | `python -m desk.storage --backfill` | DuckDB: 524 × 8s mum, 8 parite funding; mevcut CSV ile birebir eşleşme | ⬜ |
-| 3 | **Canlı site (İLK TESLİM)** | `desk/live/panel.html` + Vercel deploy + GitHub | Yayındaki URL HTTP 200, veri dolu, konsol hatası 0, 30 sn'de otomatik yenilenir | ⬜ |
-| 4 | GitHub deposu | `git init/add/commit/push`, `.gitignore` | Kaynak yüklü; token, `.venv`, `*.db`, `state/` depoda yok | ⬜ |
-| 5 | Anomali + Backtest + Doğrulama | `pytest -q desk/tests` + regresyon çalıştırması | Komisyon/kayma/look-ahead/up-to-date kontrolleri PASS; 2026 mevcut ölçümleriyle uyum; out-of-sample + çoklu-test kapısı PASS | ⬜ |
-| 6 | Risk + Paper motor | `pytest -q desk/tests/test_paper_risk.py` + statik tarama | Private API / gerçek emir çağrısı **0**; risk limitleri AI tarafından değiştirilemez | ⬜ |
-| 7 | Zamanlayıcı + günlük rapor | `python -m desk.scheduler --once` | Her bileşen sırayla çalışır, `reports/` ve `state/heartbeat.json` güncellenir | ⬜ |
+| 0 | Ortam | `python -m venv desk/.venv`; pip install | `pytest -q` hatasız, tüm modüller import edilebilir | ✅ PASS |
+| 1 | Açık API + CORS | Binance/OKX/Bybit public uçlarına Vercel `Origin` ile istek | 6 uç HTTP 200 + CORS izinli; anahtar gerekmez | ✅ PASS |
+| 2 | Veri deposu | `python -m desk.storage --backfill` | DuckDB: 524 × 8s mum, 8 parite funding; mevcut CSV ile birebir eşleşme | ✅ PASS |
+| 3 | **Canlı site (İLK TESLİM)** | `desk/live/index.html` + Vercel deploy + GitHub | Yayındaki URL HTTP 200, veri dolu, konsol hatası 0, 30 sn'de otomatik yenilenir | ✅ PASS |
+| 4 | GitHub deposu | `git init/add/commit/push`, `.gitignore` | Kaynak yüklü; token, `.venv`, `*.db`, `state/` depoda yok | ✅ PASS |
+| 5 | Anomali + Backtest + Doğrulama | `pytest -q desk/tests` + regresyon çalıştırması | Komisyon/kayma/look-ahead/up-to-date kontrolleri PASS; 2026 mevcut ölçümleriyle uyum; out-of-sample + çoklu-test kapısı PASS | ✅ PASS |
+| 6 | Risk + Paper motor | `pytest -q desk/tests/test_paper_risk.py` + statik tarama | Private API / gerçek emir çağrısı **0**; risk limitleri AI tarafından değiştirilemez | ✅ PASS |
+| 7 | Zamanlayıcı + günlük rapor | `python -m desk.scheduler --once` | Her bileşen sırayla çalışır, `reports/` ve `state/heartbeat.json` güncellenir | ✅ PASS |
 | 8 | **EN SON: Telegram** | `python -m desk.components.09_telegram --dry-run` | Dry-run önizleme üretir; canlı gönderim yalnızca env + açık onayla; emir komutu yok | ⬜ |
 
 ## Bileşen → Doğrulama
@@ -34,3 +34,13 @@ Bir adım FAIL ise sonraki adıma geçilmez; hata giderilip tekrar çalıştır�
 ## Güvenlik kuralı (tüm adımlar)
 Gerçek emir yok · fonlu hesap anahtarı yok · private endpoint çağrısı yok ·
 risk limitleri sabit ve AI'dan bağımsız · sırlar yalnızca env.
+
+## Doğrulama kanıtları
+- **Adım 0:** `VENV_OK 4.6.0 3.1.2 2.0.1`; `10 passed in 1.09s`
+- **Adım 1:** Binance klines/funding/premiumIndex/ADL `CORS=*`, OKX/Bybit `CORS=https://example.vercel.app`, 6/6 HTTP 200
+- **Adım 2:** `BACKFILL_OK rows=524`; `candles=524`, `funding=524`
+- **Adım 3:** `https://ai-trading-desk-onurqlp-7179.vercel.app/` → HTTP 200, `LEN=12962`, tarayıcıda gerçek tablolar (30x/40x/50x, 8 parite spread/funding/ADL), `console: []` (0 hata), sayaç 30→16→20 sn ve BTC mark 47.932,3 → 47.918,2 (otomatik yenileme doğrulandı)
+- **Adım 4:** `https://github.com/onurqlp/ai-trading-desk`, commit `7f98780` + `13e5e23`; `.gitignore` ile `.venv/`, `*.db`, `state/`, `reports/`, `.env*` hariç
+- **Adım 5:** `REGRESSION_PASS` 5/5 (524; 1,32%; 39,12%; 1,49%; 93,7%); `desk.pipeline --research` → 5 hipotez, **5 REJECT** (maliyet + OOS + çoklu-test kapası çalışıyor)
+- **Adım 6:** `RISK_SELF_TEST_PASS`; AST taramasında private alan/emir ucu **0**; paper demo `FILLED_PAPER`, 48.000 notional `REJECTED`
+- **Adım 7:** `scheduler --once` → `market_data: OK`, `anomaly_scanner: OK`, `daily_report: OK`; `state/heartbeat.json`, `reports/daily_*.md`, `live/state.json` güncellendi

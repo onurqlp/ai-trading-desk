@@ -1,0 +1,8 @@
+{
+  "allow_private_api": false,
+  "daily_loss_limit": -200.0,
+  "max_data_age_sec": 600,
+  "max_exposure": 3000.0,
+  "max_order_notional": 500.0,
+  "paper_only": true
+}
