@@ -194,6 +194,7 @@ const validJSON=(url,x)=>{
   if(url.includes('/symbolAdlRisk')) return Array.isArray(x)&&x.some(r=>r&&ADL.includes(r.symbol)&&validAdl(r.adlRisk));
   if(url.includes('api.bybit.com')) return x?.retCode===0&&Array.isArray(x?.result?.list)&&x.result.list.some(r=>r&&CORE.includes(r.symbol)&&numeric(r.fundingRate));
   if(url.includes('www.okx.com')) return x?.code==='0'&&Array.isArray(x.data)&&x.data.length>0&&numeric(x.data[0]?.fundingRate);
+  if(url.includes('/ticker/price?')) return x&&numeric(x.price)&&typeof x.symbol==='string';
   return false;
 };
 async function get(url,ttl=25000){
@@ -374,9 +375,11 @@ async function liveTick(){
       get(B+'ticker/price?symbol=BTCUSDT',1500),
       get(B+'ticker/price?symbol=ETHUSDT',1500)
     ]);
+    let hits=0;
     for(const [sym,res] of [['BTCUSDT',a],['ETHUSDT',b]]){
       const d=ok(res), p=numeric(d?.price)?+d.price:null;
       if(p===null) continue;
+      hits++;
       const prev=lastPx[sym]; lastPx[sym]=p;
       const rows=(window._rows&&window._rows[sym])||[];
       if(rows.length){
@@ -395,7 +398,7 @@ async function liveTick(){
         }
       }
     }
-    $('tickState').textContent='CANLI TİK · '+TR();
+    $('tickState').textContent=hits?'CANLI TİK · '+TR():'TİK BEKLENİYOR';
   }catch(e){ $('tickState').textContent='TİK BEKLENİYOR'; }
   finally{ tickBusy=false; }
 }
