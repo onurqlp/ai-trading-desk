@@ -82,7 +82,7 @@ TEMPLATES = (
         "build": lambda p: _spec(
             name="funding_extreme_reversion",
             rationale=(
-                "Asiri pozitif 8s funding, kalabalik long pozisyon ve asiri kaldiraç gostergesidir; "
+                "Asiri pozitif 8s funding, kalabalik long pozisyon ve asiri kaldıraç gostergesidir; "
                 "funding normale donerken fiyat baskisi azalabilir. Yalnizca test edilebilir "
                 "bir mekanizma hipotezidir, performans iddiasi icermez."
             ),

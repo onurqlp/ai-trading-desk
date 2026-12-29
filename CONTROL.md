@@ -13,7 +13,7 @@ Bir adım FAIL ise sonraki adıma geçilmez; hata giderilip tekrar çalıştır�
 | 5 | Anomali + Backtest + Doğrulama | `pytest -q desk/tests` + regresyon çalıştırması | Komisyon/kayma/look-ahead/up-to-date kontrolleri PASS; 2026 mevcut ölçümleriyle uyum; out-of-sample + çoklu-test kapısı PASS | ✅ PASS |
 | 6 | Risk + Paper motor | `pytest -q desk/tests/test_paper_risk.py` + statik tarama | Private API / gerçek emir çağrısı **0**; risk limitleri AI tarafından değiştirilemez | ✅ PASS |
 | 7 | Zamanlayıcı + günlük rapor | `python -m desk.scheduler --once` | Her bileşen sırayla çalışır, `reports/` ve `state/heartbeat.json` güncellenir | ✅ PASS |
-| 8 | **EN SON: Telegram** | `python -m desk.components.09_telegram --dry-run` | Dry-run önizleme üretir; canlı gönderim yalnızca env + açık onayla; emir komutu yok | ⬜ |
+| 8 | **EN SON: Telegram** | `python -m desk.components.09_telegram --dry-run` | Dry-run önizleme üretir; canlı gönderim yalnızca env + açık onayla; emir komutu yok | ✅ PASS |
 
 ## Bileşen → Doğrulama
 
@@ -44,3 +44,5 @@ risk limitleri sabit ve AI'dan bağımsız · sırlar yalnızca env.
 - **Adım 5:** `REGRESSION_PASS` 5/5 (524; 1,32%; 39,12%; 1,49%; 93,7%); `desk.pipeline --research` → 5 hipotez, **5 REJECT** (maliyet + OOS + çoklu-test kapası çalışıyor)
 - **Adım 6:** `RISK_SELF_TEST_PASS`; AST taramasında private alan/emir ucu **0**; paper demo `FILLED_PAPER`, 48.000 notional `REJECTED`
 - **Adım 7:** `scheduler --once` → `market_data: OK`, `anomaly_scanner: OK`, `daily_report: OK`; `state/heartbeat.json`, `reports/daily_*.md`, `live/state.json` güncellendi
+- **Adım 8:** `09_telegram --dry-run` → `network_calls: 0`, `commands_enabled: false`, `env_ready: false`, `reports/telegram_preview.md` (572 karakter); `--send` env olmadan `sent: false`; 3 sa cooldown testi PASS. 03/04 tamamlandı: canlı RSS/Binance duyuru (`20 haber`, 3 kaynak, `mean_score=-0,1`, CoinDesk hatasında graceful degrade), 5 deterministik hipotez (`prompt_version=desk-hyp-v1`, `seed=2026`).
+- **Tüm CONTROL.md adımları PASS (0–8).**
