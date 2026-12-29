@@ -10,18 +10,27 @@ emirler reddedilir (fail-closed).
 
 import argparse
 import json
+import math
 
 from .. import config as C
 
 
-def check(order_notional, exposure, daily_pnl, data_age_sec=0, price_ok=True):
-    L = C.RISK_LIMITS
+def check(order_notional, exposure, daily_pnl, data_age_sec=None, price_ok=None):
     if not C.verify_risk_config():
         return False, "risk config hash uyuşmazlığı (fail-closed)"
-    if not L["paper_only"] or L["allow_private_api"]:
+    L = C.RISK_LIMITS
+    if L["paper_only"] is not True or L["allow_private_api"] is not False:
         return False, "paper-only kuralı ihlali"
-    if order_notional <= 0 or not math_isfinite(order_notional):
+    if not math_isfinite(order_notional) or order_notional <= 0:
         return False, "geçersiz emir büyüklüğü"
+    if not math_isfinite(exposure) or exposure < 0:
+        return False, "geçersiz toplam maruziyet"
+    if not math_isfinite(daily_pnl):
+        return False, "geçersiz günlük PnL"
+    if not math_isfinite(data_age_sec) or data_age_sec < 0:
+        return False, "veri yaşı geçersiz veya bilinmiyor"
+    if price_ok is not True:
+        return False, "fiyat doğrulaması başarısız"
     if daily_pnl <= L["daily_loss_limit"]:
         return False, f"günlük zarar limiti: {daily_pnl} <= {L['daily_loss_limit']}"
     if order_notional > L["max_order_notional"]:
@@ -33,15 +42,16 @@ def check(order_notional, exposure, daily_pnl, data_age_sec=0, price_ok=True):
         )
     if data_age_sec > L["max_data_age_sec"]:
         return False, f"veri bayat: {data_age_sec}s > {L['max_data_age_sec']}s"
-    if not price_ok:
-        return False, "fiyat doğrulaması başarısız"
     return True, "OK"
 
 
 def math_isfinite(x):
-    import math
-
-    return math.isfinite(x)
+    if type(x) not in (int, float):
+        return False
+    try:
+        return math.isfinite(x)
+    except OverflowError:
+        return False
 
 
 def main():
@@ -50,12 +60,12 @@ def main():
     a = ap.parse_args()
     if a.self_test:
         cases = [
-            (check(100, 0, 0), True),
-            (check(501, 0, 0), False),
-            (check(100, 2950, 0), False),
-            (check(100, 0, -200), False),
-            (check(100, 0, 0, data_age_sec=999), False),
-            (check(100, 0, 0, price_ok=False), False),
+            (check(100, 0, 0, data_age_sec=0, price_ok=True), True),
+            (check(501, 0, 0, data_age_sec=0, price_ok=True), False),
+            (check(100, 2950, 0, data_age_sec=0, price_ok=True), False),
+            (check(100, 0, -200, data_age_sec=0, price_ok=True), False),
+            (check(100, 0, 0, data_age_sec=999, price_ok=True), False),
+            (check(100, 0, 0, data_age_sec=0, price_ok=False), False),
         ]
         for res, expected in cases:
             assert res[0] is expected, (res, expected)

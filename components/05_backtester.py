@@ -5,7 +5,8 @@ Kurallar:
  - Giris i+1 barinin ACILIS fiyatidir; cikis i+1+hold barinin ACILIS fiyatidir.
  - Komisyon + kayma (ROUND_TRIP_COST) ve funding carry dahildir.
  - Varsayilan olarak cakisAN sinyaller atlanir (allow_overlap=False).
- - Train/validation/holdout bolunmesi walk_forward() ile zorunlu kilar.
+ - Gercek 8 saatlik zaman ekseni ve eksiksiz funding zorunludur; boslukta fail-closed.
+ - walk_forward() kronolojik 60% in-sample / 40% out-of-sample bolmesi kullanir.
 
 Kullanim:
     python -m desk.components.05_backtester --regression
@@ -14,8 +15,10 @@ Kullanim:
 
 import argparse
 import csv
+import datetime as dt
 import json
 import math
+from pathlib import Path
 import statistics
 
 from .. import config as C
@@ -23,13 +26,114 @@ from .. import config as C
 CSV = C.PARENT / "binance_btcusdt_2026_8h.csv"
 WINDOWS_CSV = C.PARENT / "binance_futures_30g_kayan_pencereler_2026.csv"
 
+INTERVAL = dt.timedelta(hours=8)
+
+
+class SeriesIntegrityError(ValueError):
+    """Research cannot proceed with invalid or incomplete market/funding data."""
+
+
+def _utc_timestamp(value):
+    try:
+        if not isinstance(value, str) or not ("T" in value or " " in value):
+            raise ValueError("timestamp requires date and time")
+        stamp = dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        # The source column is explicitly UTC; its legacy format is naive UTC.
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=dt.timezone.utc)
+        if stamp.utcoffset() != dt.timedelta(0):
+            raise ValueError("non-UTC offset")
+        if stamp.hour % 8 or stamp.minute or stamp.second or stamp.microsecond:
+            raise ValueError("not aligned to UTC 8-hour candles")
+        return stamp.astimezone(dt.timezone.utc)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise SeriesIntegrityError(f"invalid UTC 8h timestamp: {value!r}") from exc
+
+
+def series_coverage(rows, *, require_contiguous=True, require_funding_time=True):
+    """Validate source records without filling gaps; report only observed coverage.
+
+    Research requires the raw millisecond funding event timestamp for every bar.
+    The historical checksum explicitly permits missing intervals and event times
+    but still rejects malformed, duplicate, unordered or invalid data.
+    Coverage is between first and last observed candles, not an assertion that
+    the entire calendar year was collected.
+    """
+    if not rows:
+        raise SeriesIntegrityError("no observed candles/funding records")
+    previous = first = None
+    missing = gap_intervals = missing_funding_times = 0
+    for i, row in enumerate(rows):
+        try:
+            stamp = _utc_timestamp(row["utc"])
+            for key in ("open", "high", "low", "close", "funding"):
+                value = row[key]
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not math.isfinite(value)
+                    or (key != "funding" and value <= 0)
+                ):
+                    raise SeriesIntegrityError(f"invalid {key} at row {i}")
+            event_ms = row.get("funding_time_ms")
+            if event_ms is None:
+                missing_funding_times += 1
+            else:
+                open_ms = int(stamp.timestamp() * 1000)
+                if (
+                    isinstance(event_ms, bool) or not isinstance(event_ms, int)
+                    or not open_ms <= event_ms < open_ms + 8 * 3600 * 1000
+                ):
+                    raise SeriesIntegrityError(f"funding event not in UTC 8h candle at row {i}")
+            if row["high"] < max(row["open"], row["close"]) or row["low"] > min(
+                row["open"], row["close"]
+            ):
+                raise SeriesIntegrityError(f"inconsistent OHLC at row {i}")
+        except (KeyError, TypeError) as exc:
+            raise SeriesIntegrityError(f"missing/malformed candle or funding at row {i}") from exc
+        if first is None:
+            first = stamp
+        if previous is not None:
+            delta = stamp - previous
+            if delta <= dt.timedelta(0):
+                raise SeriesIntegrityError(f"duplicate or unordered UTC timestamp at row {i}")
+            steps, remainder = divmod(delta, INTERVAL)
+            if remainder:
+                raise SeriesIntegrityError(f"timestamp interval is not a multiple of 8h at row {i}")
+            if steps > 1:
+                missing += steps - 1
+                gap_intervals += 1
+        previous = stamp
+    result = {
+        "observed": len(rows),
+        "expected_between_observed_bounds": len(rows) + missing,
+        "missing": missing,
+        "gap_intervals": gap_intervals,
+        "missing_funding_event_timestamps": missing_funding_times,
+        "first_utc": first.isoformat(),
+        "last_utc": previous.isoformat(),
+        "contiguous": missing == 0,
+    }
+    if require_contiguous and missing:
+        raise SeriesIntegrityError(
+            f"incomplete UTC 8h research data: {len(rows)}/{len(rows) + missing} "
+            f"observations, {missing} missing intervals across {gap_intervals} gaps; "
+            "research blocked (no invented bars/funding)"
+        )
+    if require_funding_time and missing_funding_times:
+        raise SeriesIntegrityError(
+            f"{missing_funding_times}/{len(rows)} raw funding event timestamps missing; research blocked"
+        )
+    return result
+
 
 def load_btc_csv(path=None):
     rows = []
-    with (path or CSV).open("r", encoding="utf-8", newline="") as f:
-        for r in csv.DictReader(f):
-            rows.append(
-                {
+    source = Path(path) if isinstance(path, (str, bytes)) else (path or CSV)
+    with source.open("r", encoding="utf-8", newline="") as f:
+        for i, r in enumerate(csv.DictReader(f), 2):
+            try:
+                row = {
                     "utc": r["utc"],
                     "open": float(r["open"]),
                     "high": float(r["high"]),
@@ -38,7 +142,13 @@ def load_btc_csv(path=None):
                     "funding": float(r["funding_rate"]),
                     "ret": float(r["log_ret"]),
                 }
-            )
+                if "funding_time_ms" in r:
+                    row["funding_time_ms"] = int(r["funding_time_ms"])
+                if "volume" in r:
+                    row["volume"] = float(r["volume"])
+                rows.append(row)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise SeriesIntegrityError(f"malformed source CSV candle/funding at line {i}") from exc
     return rows
 
 
@@ -87,7 +197,16 @@ def event_study(
     direction=1,
     funding_carry=True,
 ):
-    """signal_fn(row, idx, history) -> bool; history yalnizca rows[:idx+1]."""
+    """signal_fn sees only closed history; entry/exit are next/hold opens.
+
+    Funding uses preserved raw event timestamps in [entry, exit).
+    If event and modeled fill share a timestamp, entry-inclusive is an
+    explicit simulation convention, not evidence of actual exchange execution.
+    No missing rates or bars are imputed.
+    """
+    series_coverage(rows)
+    if isinstance(hold_bars, bool) or not isinstance(hold_bars, int) or hold_bars < 1:
+        raise ValueError("hold_bars must be a positive integer")
     trades, last_exit = [], -1
     for i in range(len(rows) - 1 - hold_bars):
         if not allow_overlap and i < last_exit:
@@ -98,8 +217,14 @@ def event_study(
         exit_idx = entry_idx + hold_bars
         entry, exit_ = rows[entry_idx]["open"], rows[exit_idx]["open"]
         gross = direction * (exit_ / entry - 1.0)
+        entry_ms = int(_utc_timestamp(rows[entry_idx]["utc"]).timestamp() * 1000)
+        exit_ms = int(_utc_timestamp(rows[exit_idx]["utc"]).timestamp() * 1000)
         fund_sum = (
-            sum(rows[j]["funding"] for j in range(entry_idx, exit_idx))
+            sum(
+                rows[j]["funding"]
+                for j in range(entry_idx, exit_idx)
+                if entry_ms <= rows[j]["funding_time_ms"] < exit_ms
+            )
             if funding_carry
             else 0.0
         )
@@ -122,10 +247,18 @@ def event_study(
     return metrics(trades, span), trades
 
 
-def walk_forward(rows, signal_fn, **kw):
+def split_research_rows(rows):
+    series_coverage(rows)
+    if len(rows) < 2:
+        raise SeriesIntegrityError("not enough contiguous UTC 8h data for IS/OOS split")
     cut = int(len(rows) * 0.6)
-    ins, ins_tr = event_study(rows[:cut], signal_fn, **kw)
-    oos, oos_tr = event_study(rows[cut:], signal_fn, **kw)
+    return rows[:cut], rows[cut:]
+
+
+def walk_forward(rows, signal_fn, **kw):
+    train, holdout = split_research_rows(rows)
+    ins, ins_tr = event_study(train, signal_fn, **kw)
+    oos, oos_tr = event_study(holdout, signal_fn, **kw)
     return {
         "in_sample": ins,
         "out_of_sample": oos,
@@ -136,9 +269,12 @@ def walk_forward(rows, signal_fn, **kw):
 
 
 def regression():
-    """Mevcut 2026 gerçek ölçümleriyle birebir regresyon (uydurma yok)."""
+    """Historical observed-subset checksum; NOT a validated annual result."""
     rows = load_btc_csv()
+    coverage = series_coverage(rows, require_contiguous=False, require_funding_time=False)
     rets = [r["ret"] for r in rows]
+    if not all(math.isfinite(v) for v in rets):
+        raise SeriesIntegrityError("non-finite historical return")
     buf50 = 1 / 50 - C.MMR - 2 * C.TAKER
     wick50 = (
         sum(
@@ -189,7 +325,13 @@ def regression():
         k: {"expected": v, "got": got[k], "pass": abs((got[k] or -999) - v) <= tol[k]}
         for k, v in exp.items()
     }
-    return {"checks": checks, "all_pass": all(c["pass"] for c in checks.values())}
+    return {
+        "mode": "historical_observed_subset_checksum_not_validated_year",
+        "year_result_validated": False,
+        "coverage": coverage,
+        "checks": checks,
+        "all_pass": all(c["pass"] for c in checks.values()),
+    }
 
 
 def article_hypothesis(row, idx, history):
@@ -212,7 +354,10 @@ def main():
         print("REGRESSION_PASS")
     if a.study:
         rows = load_btc_csv()
-        res = walk_forward(rows, article_hypothesis, hold_bars=4)
+        try:
+            res = walk_forward(rows, article_hypothesis, hold_bars=4)
+        except SeriesIntegrityError as exc:
+            raise SystemExit(f"RESEARCH_BLOCKED: {exc}") from exc
         print(json.dumps(res, indent=2))
 
 

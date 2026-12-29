@@ -13,6 +13,8 @@ import datetime as dt
 import hashlib
 import importlib
 import json
+import math
+from pathlib import Path
 import statistics
 
 from . import config as C
@@ -62,31 +64,31 @@ HYPOTHESES = [
 ]
 
 
-def _attach_volume(rows):
-    """CSV'de hacim yok: gercek 8s hacim DuckDB candles tablosundan alinir."""
-    con = S.connect()
-    got = {
-        (int(r[0]) // 1000): r[1]
-        for r in con.execute(
-            "SELECT ts_ms, volume FROM candles WHERE symbol='BTCUSDT' AND interval='8h' AND volume IS NOT NULL"
-        ).fetchall()
-    }
-    con.close()
-    for r in rows:
-        ts = int(
-            dt.datetime.strptime(r["utc"], "%Y-%m-%d %H:%M")
-            .replace(tzinfo=dt.timezone.utc)
-            .timestamp()
-        )
-        r["volume"] = got.get(ts, 0.0)
-    return rows
+def validate_research_source(source_path=None, *, require_volume=True):
+    """Pure CSV validation: no database is opened and no values are filled."""
+    rows = bt.load_btc_csv(source_path) if source_path is not None else bt.load_btc_csv()
+    coverage = bt.series_coverage(rows)
+    bt.split_research_rows(rows)
+    if require_volume and any(
+        isinstance(r.get("volume"), bool) or not isinstance(r.get("volume"), (int, float))
+        or not math.isfinite(r["volume"]) or r["volume"] < 0
+        for r in rows
+    ):
+        raise bt.SeriesIntegrityError("observed source volume incomplete or invalid; research blocked")
+    return rows, coverage
 
 
-def run_research(names=None, con=None):
-    own = con is None
-    con = con or S.connect()
-    rows = _attach_volume(bt.load_btc_csv())
+def run_research(names=None, con=None, source_path=None):
+    # Gate source integrity before opening any research connection or writing.
+    if source_path is not None:
+        raise bt.SeriesIntegrityError("explicit candidate is validation-only; database activation not approved")
     names = names or HYPOTHESES
+    rows, _ = validate_research_source(
+        require_volume="volume_surge_long" in names
+    )
+    own = con is None
+    con = con if con is not None else S.connect()
+    _, holdout = bt.split_research_rows(rows)
     n_prior = con.execute("SELECT count(*) FROM experiments").fetchone()[0]
     n_trials = n_prior + len(names)
     results = []
@@ -94,10 +96,10 @@ def run_research(names=None, con=None):
         fn, direction = signal_fn(name), direction_of(name)
         wf = bt.walk_forward(rows, fn, hold_bars=4, direction=direction)
         fee2 = bt.event_study(
-            rows, fn, hold_bars=4, fee_rt=2 * C.ROUND_TRIP_COST, direction=direction
+            holdout, fn, hold_bars=4, fee_rt=2 * C.ROUND_TRIP_COST, direction=direction
         )[0]
         grid = {
-            str(h): bt.event_study(rows, fn, hold_bars=h, direction=direction)[0]
+            str(h): bt.event_study(holdout, fn, hold_bars=h, direction=direction)[0]
             for h in (3, 4, 5)
         }
         v = va.validate(
@@ -155,8 +157,20 @@ def run_research(names=None, con=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--research", action="store_true")
+    ap.add_argument("--source-csv", type=Path, help="Explicit candidate source; dry-run only")
+    ap.add_argument("--dry-run", action="store_true", help="Validate source coverage without DB or research output")
     a = ap.parse_args()
-    res = run_research()
+    if a.source_csv is not None and not a.dry_run:
+        ap.error("explicit candidate requires --dry-run; activation is not approved")
+    try:
+        if a.dry_run:
+            _, coverage = validate_research_source(a.source_csv)
+            print(json.dumps({"mode": "source_validation_only", "coverage": coverage,
+                              "db_opened": False, "candidate_activated": False}, indent=2))
+            return
+        res = run_research()
+    except bt.SeriesIntegrityError as exc:
+        raise SystemExit(f"RESEARCH_BLOCKED: {exc}") from exc
     print(
         json.dumps(
             {

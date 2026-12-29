@@ -15,7 +15,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% 0%,#171305 0%,#050505 55
 .brand{display:flex;align-items:center;gap:9px}
 .emblem{width:30px;height:30px;flex:0 0 30px;border:1px solid var(--gold2);border-radius:8px;background:#161206;display:grid;place-items:center;box-shadow:0 0 10px var(--glow)}
 .emblem svg{width:22px;height:22px}
-.title{font-size:14px;font-weight:800;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 10px var(--glow)}
+.title{margin:0;font-size:14px;font-weight:800;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 10px var(--glow)}
 .meta{color:var(--mut);font-size:10px}
 .right{text-align:right}
 .balance{font-size:22px;font-weight:800;color:var(--gold);letter-spacing:.02em;text-shadow:0 0 14px var(--glow);font-variant-numeric:tabular-nums}
@@ -88,6 +88,24 @@ footer{padding:6px 10px 10px;border-top:1px solid var(--line);color:var(--mut);f
  .lab{flex-wrap:wrap}
  .monitors{width:100%;justify-content:center}
 }
+ .chart-empty{height:130px;display:grid;place-items:center}
+.energy{stroke-width:1.5;opacity:.72;filter:drop-shadow(0 0 3px #f5c54280)}
+.energy-pulse{stroke-width:3;stroke-linecap:round;stroke-dasharray:.09 .91;animation:energy-travel 2.4s linear infinite;filter:drop-shadow(0 0 5px #f5c542)}
+@keyframes energy-travel{to{stroke-dashoffset:-1}}
+.energy-dot{stroke:#fff1b6;stroke-width:.6;filter:drop-shadow(0 0 4px #f5c542);animation:pulse 1.8s infinite}
+.radar svg circle[r="13"]{filter:drop-shadow(0 0 3px #f5c54260)}
+.bridge{display:grid;place-items:center;height:72px;width:92px;justify-self:center}
+.bridge-links{position:absolute;width:clamp(92px,24vw,270px);height:60px;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;overflow:visible}
+.hex-live{width:40px;height:40px;z-index:1;filter:drop-shadow(0 0 7px #f5c54280)}
+.stage .ic svg{width:28px;height:25px;display:block;margin:0 auto 2px;filter:drop-shadow(0 0 4px #f5c54260)}
+.stage{background:linear-gradient(150deg,#151309,#090b09);padding:6px 2px}
+.stage .ic{position:relative}
+.stage .ic::after{content:"";position:absolute;inset:0 20%;pointer-events:none;background:linear-gradient(transparent,rgba(58,214,160,.18),transparent);animation:pulse 2s infinite}
+.flowband{height:64px}.route-guide{fill:none;stroke:#5c4a18;stroke-width:1;stroke-dasharray:3 4}
+.route-guide.active{stroke:var(--gold);stroke-width:2;animation:flow 1.4s linear infinite;filter:drop-shadow(0 0 4px var(--gold))}
+.fundnode circle{fill:#0d0b05;stroke:var(--gold2);stroke-width:1.3}.fundnode text{text-anchor:middle;fill:var(--txt);font:8px monospace}
+@media(max-width:760px){.bridge{width:54px;height:50px}.bridge-links{width:clamp(54px,17vw,100px);height:36px}.hex-live{width:27px;height:27px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -95,7 +113,7 @@ footer{padding:6px 10px 10px;border-top:1px solid var(--line);color:var(--mut);f
   <div class="top">
     <div class="brand">
       <div class="emblem"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="#f5c542" stroke-width="1.4" stroke-dasharray="3 2"/><path d="M16 6c6 0 10 4 10 10s-4 10-10 10S6 22 6 16c0-4 3-7 7-7 3 0 5 2 5 5s-2 5-5 5c-2 0-3-1-3-3s1-3 3-3" stroke="#f5c542" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-      <div><div class="title">AI TRADING DESK · CANLI HUD</div><div class="meta" id="meta">—</div></div>
+      <div><h1 class="title">AI TRADING DESK · CANLI HUD</h1><div class="meta" id="meta">—</div></div>
     </div>
     <div class="right">
       <div class="blabel">BTC MARK · GERÇEK PİYASA</div>
@@ -111,16 +129,7 @@ footer{padding:6px 10px 10px;border-top:1px solid var(--line);color:var(--mut);f
 
   <div class="hero">
     <div class="radar" id="radarL"></div>
-    <div class="bridge">
-      <svg width="92" height="60" viewBox="0 0 92 60" style="overflow:visible">
-        <path class="flow" d="M0 30 C22 8, 32 8, 46 30" fill="none"/>
-        <path class="flow" d="M0 30 C22 52, 32 52, 46 30" fill="none"/>
-        <path class="flow" d="M92 30 C70 8, 60 8, 46 30" fill="none"/>
-        <path class="flow" d="M92 30 C70 52, 60 52, 46 30" fill="none"/>
-      </svg>
-      <div class="hex">✓</div>
-      <div style="height:34px"></div>
-    </div>
+    <div class="bridge"><svg class="bridge-links" viewBox="0 0 240 60" aria-hidden="true"><path class="flow link-flow" d="M0 30 C38 30 43 8 78 20 S104 30 120 30 S145 11 162 20 S202 30 240 30" fill="none"/></svg><svg class="hex-live" viewBox="0 0 48 48" aria-label="Paper kontrol köprüsü" role="img"><polygon points="24,2 44,13 44,35 24,46 4,35 4,13" fill="#120f06" stroke="#f5c542" stroke-width="2"/><path d="M16 24l6 6 11-12" fill="none" stroke="#f5c542" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="radar" id="radarR"></div>
     <div class="center-card"><div class="l">PAPER KARAR</div><div class="v" id="decision">—</div></div>
   </div>
@@ -131,28 +140,28 @@ footer{padding:6px 10px 10px;border-top:1px solid var(--line);color:var(--mut);f
   <div class="lab">
     <div class="conveyor" id="conveyor">
       <div class="belt"></div>
-      <div class="stage"><div class="ic">◉</div><div class="st">VERİ</div><div class="sv" id="stData">—</div></div>
-      <div class="stage"><div class="ic">⚡</div><div class="st">ANOMALİ</div><div class="sv" id="stAnom">—</div></div>
-      <div class="stage"><div class="ic">⌁</div><div class="st">BACKTEST</div><div class="sv" id="stBt">—</div></div>
-      <div class="stage"><div class="ic">✓</div><div class="st">DOĞRULAMA</div><div class="sv" id="stVal">—</div></div>
-      <div class="stage"><div class="ic">▣</div><div class="st">PAPER</div><div class="sv" id="stPaper">—</div></div>
+      <div class="stage"><div class="ic"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="16" cy="5" rx="10" ry="3"/><path d="M6 5v16c0 4 20 4 20 0V5M6 11c0 4 20 4 20 0M6 17c0 4 20 4 20 0"/></svg></div><div class="st">VERİ</div><div class="sv" id="stData">—</div></div>
+      <div class="stage"><div class="ic"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="12" r="9"/><path d="M14 5v14M7 12h14M21 19l7 7"/></svg></div><div class="st">ANOMALİ</div><div class="sv" id="stAnom">—</div></div>
+      <div class="stage"><div class="ic"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 24h24M4 24V5M7 18l5-8 5 6 4-9 6 3"/></svg></div><div class="st">BACKTEST</div><div class="sv" id="stBt">—</div></div>
+      <div class="stage"><div class="ic"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3h10M14 3v9L7 22q-2 3 2 3h14q4 0 2-3l-7-10V3"/><path d="M10 19h12m-9 2 3 3 5-6"/></svg></div><div class="st">DOĞRULAMA</div><div class="sv" id="stVal">—</div></div>
+      <div class="stage"><div class="ic"><svg viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3" width="16" height="22" rx="2"/><path d="M12 9h8M12 14h8M12 19h5"/></svg></div><div class="st">PAPER</div><div class="sv" id="stPaper">—</div></div>
     </div>
     <div class="monitors" id="monitors"></div>
   </div>
 
   <div class="bottom">
-    <div class="box"><h3>TOKEN RANKINGS <span>FUNDING / 8S</span></h3><div id="rankings"></div></div>
-    <div class="box"><h3>FUNDING AKIŞI <span>BORSA SPREAD</span></h3>
-      <div class="flowband"><svg viewBox="0 0 260 42" preserveAspectRatio="none"><path class="flow" d="M0 21 C50 2,90 40,140 21 S220 2,260 21" fill="none"/><path class="flow" d="M0 21 C50 40,90 2,140 21 S220 40,260 21" fill="none" opacity=".6"/></svg></div>
+    <div class="box"><h3>TOKEN RANKINGS <span>GÖZLENEN FUNDING</span></h3><div id="rankings"></div></div>
+    <div class="box"><h3>FUNDING AKIŞI <span>HAM FARK</span></h3><div class="mut">Dönemler farklı olabilir · yp: yüzde puan · getiri değil</div>
+      <div class="flowband"><svg viewBox="0 0 260 62" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Borsa funding karşılaştırma şeması"><path data-route="Binance|OKX" class="route-guide" d="M36 38 Q79 0 130 19"/><path data-route="Binance|Bybit" class="route-guide" d="M36 38 Q130 60 224 38"/><path data-route="Bybit|OKX" class="route-guide" d="M130 19 Q181 0 224 38"/><g class="fundnode"><circle cx="36" cy="38" r="12"/><circle cx="130" cy="19" r="12"/><circle cx="224" cy="38" r="12"/><text x="36" y="41">B</text><text x="130" y="22">O</text><text x="224" y="41">Y</text><text x="36" y="58">Binance</text><text x="130" y="39">OKX</text><text x="224" y="58">Bybit</text></g></svg></div>
       <div id="spreadBox"></div>
     </div>
-    <div class="box"><h3>TRADE / DENEY LOG <span>PAPER ONLY</span></h3><div id="logBox"></div></div>
+    <div class="box"><h3>TRADE / DENEY LOG <span>PAPER ONLY</span></h3><div class="mut">Simüle nominal tutar; gerçek emir değil.</div><div id="logBox"></div></div>
   </div>
 
   <footer>
-    <span id="clock">—</span>
+    <span id="clock" role="status" aria-live="polite">Veri bekleniyor</span><span id="snapshot">Paper snapshot: bekleniyor</span>
     <span id="countdown">30 sn</span>
-    <span>Kaynak: Binance / OKX / Bybit açık API + DuckDB · gerçek emir yok, yatırım tavsiyesi değildir</span>
+    <span>Kaynak: Binance / OKX / Bybit açık API + DuckDB snapshot · Gate 2 denetimi: 524/1081 8 saatlik araştırma mumu; süre/funding doğrulanmadı, deney sonuçları ön bulgu · gerçek emir yok, yatırım tavsiyesi değildir</span>
   </footer>
 </div></div>
 <script>
@@ -162,25 +171,44 @@ const CORE = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAU
 const ADL = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","ADAUSDT","LINKUSDT"];
 const cache = new Map();
 let countdown = 30;
-
-const fmt=(x,d=2)=>Number(x).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
-const pct=(x,d=2)=>fmt(x*100,d)+'%';
+const numeric=v=>(typeof v==='number'||typeof v==='string'&&/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v))&&Number.isFinite(Number(v));
+const num=v=>numeric(v)?Number(v):null;
+const fmt=(x,d=2)=>numeric(x)?Number(x).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const pct=(x,d=2)=>numeric(x)?fmt(Number(x)*100,d)+'%':'—';
 const TR=()=>new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date());
 const DAY=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-
+const validRows=x=>Array.isArray(x)&&x.length>=2&&x.every(r=>Array.isArray(r)&&r.length>=6&&r.slice(0,6).every(numeric)&&+r[2]>=Math.max(+r[1],+r[4])&&+r[3]<=Math.min(+r[1],+r[4])&&+r[5]>=0);
+const countKeys=['experiments','accepted','rejected','anomalies','paper_orders'];
+const validState=x=>x&&countKeys.every(k=>Number.isSafeInteger(x[k])&&x[k]>=0)&&x.experiments===x.accepted+x.rejected&&Array.isArray(x.paper_log)&&x.paper_log.length===Math.min(x.paper_orders,5)&&x.paper_log.every(safeLog)&&typeof x.updated_tr==='string'&&/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]) ([01]\d|2[0-3]):[0-5]\d:[0-5]\d TR$/.test(x.updated_tr);
+const validJSON=(url,x)=>{
+  if(url.includes('state.json')) return validState(x);
+  if(url.includes('/klines?')) return validRows(x);
+  if(url.includes('/fundingRate?')) return Array.isArray(x)&&x.length>0&&x.every(r=>r&&numeric(r.fundingRate)&&numeric(r.fundingTime));
+  if(url.includes('/premiumIndex')) return Array.isArray(x)&&x.some(r=>r&&CORE.includes(r.symbol)&&numeric(r.markPrice)&&numeric(r.lastFundingRate));
+  if(url.includes('/symbolAdlRisk')) return Array.isArray(x)&&x.some(r=>r&&ADL.includes(r.symbol)&&validAdl(r.adlRisk));
+  if(url.includes('api.bybit.com')) return x?.retCode===0&&Array.isArray(x?.result?.list)&&x.result.list.some(r=>r&&CORE.includes(r.symbol)&&numeric(r.fundingRate));
+  if(url.includes('www.okx.com')) return x?.code==='0'&&Array.isArray(x.data)&&x.data.length>0&&numeric(x.data[0]?.fundingRate);
+  return false;
+};
 async function get(url,ttl=25000){
   const c=cache.get(url);
   if(c && Date.now()-c.t<ttl) return c.v;
   const ac=new AbortController(), id=setTimeout(()=>ac.abort(),12000);
   try{ const r=await fetch(url,{signal:ac.signal,cache:'no-store'});
        if(!r.ok) throw new Error(r.status);
-       const v=await r.json(); cache.set(url,{t:Date.now(),v}); return v;
+       const v=await r.json(); if(!validJSON(url,v)) throw new Error('unexpected public data');
+       cache.set(url,{t:Date.now(),v}); return v;
   } finally { clearTimeout(id); }
 }
-const ok=v=>v.status==='fulfilled'?v.value:null;
+const ok=v=>v?.status==='fulfilled'?v.value:null;
+const validAdl=v=>typeof v==='string'&&/^(LOW|MIDDLE|HIGH|EXTREMELY_HIGH)$/.test(v)?v:null;
+const rateOf=(m,s)=>num(m[s]?.lastFundingRate);
+const baseOf=p=>numeric(p?.markPrice)&&numeric(p?.indexPrice)&&+p.indexPrice>0?(+p.markPrice-+p.indexPrice)/+p.indexPrice:null;
+const countText=(s,k)=>s?String(s[k]):'—';
+const safeLog=o=>o&&typeof o.t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(o.t)&&typeof o.sym==='string'&&/^[A-Z0-9]{2,20}$/.test(o.sym)&&['BUY','SELL'].includes(o.side)&&typeof o.notional==='number'&&Number.isFinite(o.notional)&&o.notional>=0;
 
 function radarSVG(nodes, cls, label){
-  let html=`<svg viewBox="0 0 300 300"><g class="${cls}">`;
+  let html=`<svg viewBox="0 0 300 300" role="img" aria-label="${label}"><g class="${cls}">`;
   html+=`<circle cx="150" cy="150" r="132" fill="none" stroke="#3b2f0d" stroke-width="1"/>`;
   html+=`<circle cx="150" cy="150" r="112" fill="none" stroke="#b8860b" stroke-width="1" stroke-dasharray="2 5"/>`;
   for(let i=0;i<48;i++){
@@ -195,9 +223,11 @@ function radarSVG(nodes, cls, label){
   nodes.forEach((n,i)=>{
     const a=-Math.PI/2 + i*Math.PI*2/nodes.length;
     const x=150+Math.cos(a)*104, y=150+Math.sin(a)*104;
-    const col=n.bad?'#ef4d4d':'#f5c542';
-    html+=`<line x1="150" y1="150" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${col}" stroke-width="${n.bad?1.8:1}" opacity=".45"/>`;
+    const col=n.unknown?'#766C56':n.bad?'#ef4d4d':'#f5c542';
+    const t=Math.atan2(y-150,x-150), bend=Math.PI/2*(i%2?-1:1), qx=150+Math.cos(t+bend)*33,qy=150+Math.sin(t+bend)*33, rx=x-Math.cos(t)*38+Math.cos(t+bend)*17,ry=y-Math.sin(t)*38+Math.sin(t+bend)*17, d=`M150 150 C${qx} ${qy} ${rx} ${ry} ${x} ${y}`;
+    html+=`<path class="energy" d="${d}" fill="none" stroke="${col}"/>${n.unknown?'':`<path class="energy-pulse" pathLength="1" d="${d}" fill="none" stroke="${col}"/>`}`;
     html+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" fill="#0d0b05" stroke="${col}" stroke-width="1.4"/>`;
+    if(!n.unknown) html+=`<circle class="energy-dot" cx="${(x+9).toFixed(1)}" cy="${(y-9).toFixed(1)}" r="2.5" fill="${col}"/>`;
     html+=`<text x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="${col}" font-family="monospace">${n.short}</text>`;
   });
   html+=`<text x="150" y="290" text-anchor="middle" font-size="9" fill="#b8860b" letter-spacing="2">${label}</text></svg>`;
@@ -205,11 +235,12 @@ function radarSVG(nodes, cls, label){
 }
 
 function candleChart(svg,rows,sym,last){
+  if(!validRows(rows)) return '<div class="chart-empty mut" role="status">Mum verisi yok</div>';
   const n=Math.min(40,rows.length), sub=rows.slice(-n);
   const W=460,H=130,pb=28;
   const hi=Math.max(...sub.map(r=>r[2])), lo=Math.min(...sub.map(r=>r[3]));
   const rng=(hi-lo)||1, y=v=>8+(hi-v)/rng*(H-pb-12), x=i=>8+i*(W-16)/n;
-  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${sym} 8 saatlik mum ve hacim grafiği">`;
   for(let k=0;k<3;k++){const yy=8+k*(H-pb-12)/2; s+=`<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="#221c0c" stroke-width="1"/>`;}
   const bw=Math.max(2,(W-16)/n*0.62);
   sub.forEach((r,i)=>{
@@ -217,24 +248,25 @@ function candleChart(svg,rows,sym,last){
     const col=up?'#3ad6a0':'#ef4d4d';
     s+=`<line x1="${x(i)+bw/2}" y1="${y(h)}" x2="${x(i)+bw/2}" y2="${y(l)}" stroke="${col}" stroke-width="1"/>`;
     s+=`<rect x="${x(i)}" y="${Math.min(y(o),y(c))}" width="${bw}" height="${Math.max(1,Math.abs(y(o)-y(c)))}" fill="${col}" opacity=".95"/>`;
-    const vh=Math.min(20, v/Math.max(...sub.map(q=>+q[5]))*20);
+    const vh=Math.min(20, v/(Math.max(...sub.map(q=>+q[5]))||1)*20);
     s+=`<rect x="${x(i)}" y="${H-vh}" width="${bw}" height="${vh}" fill="${col}" opacity=".35"/>`;
   });
   // EMA 8
   let ema=+sub[0][4]; const pts=[];
-  sub.forEach((r,i)=>{ema=ema*0.75+(+r[4])*0.25; pts.push(`${(x(i)+bw/2).toFixed(1)},${y(ema).toFixed(1)}`);});
+  sub.forEach((r,i)=>{ema=ema*(1-2/9)+(+r[4])*(2/9); pts.push(`${(x(i)+bw/2).toFixed(1)},${y(ema).toFixed(1)}`);});
   s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#f5c542" stroke-width="1.4" opacity=".85"/>`;
   s+=`<text x="${W-5}" y="14" text-anchor="end" font-size="9" fill="#f5c542">${fmt(+sub[n-1][4],1)}</text>`;
   s+=`<rect x="2" y="2" width="150" height="14" fill="#080807" opacity=".92"/>`;
-  s+=`<text x="4" y="12" font-size="8" fill="#8f7d4c">8s · ${sym} · ${n} MUM · EMA8</text></svg>`;
+  s+=`<text x="4" y="12" font-size="8" fill="#8f7d4c">8 saat · ${sym} · ${n} MUM · EMA8</text></svg>`;
   return s;
 }
 
 function spark(vals,up){
   const hi=Math.max(...vals),lo=Math.min(...vals),rng=(hi-lo)||1;
   const p=vals.map((v,i)=>`${(i*56/(vals.length-1)).toFixed(1)},${(14-(v-lo)/rng*12).toFixed(1)}`).join(' ');
-  return `<svg class="spark" viewBox="0 0 56 16"><polyline points="${p}" fill="none" stroke="${up?'#3ad6a0':'#ef4d4d'}" stroke-width="1.4"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 56 16" role="img" aria-label="Gerçek kapanış eğrisi"><polyline points="${p}" fill="none" stroke="${up?'#3ad6a0':'#ef4d4d'}" stroke-width="1.4"/></svg>`;
 }
+
 
 async function render(){
   try{
@@ -248,82 +280,81 @@ async function render(){
       Promise.allSettled(CORE.map(s=>get('https://www.okx.com/api/v5/public/funding-rate?instId='+s.replace('USDT','')+'-USDT-SWAP',25000))),
       get('state.json?t='+Math.floor(Date.now()/60000),60000)
     ]);
-    const premMap=Object.fromEntries((ok(prem)||[]).map(x=>[x.symbol,x]));
-    const adlMap=Object.fromEntries((ok(adlR)||[]).map(x=>[x.symbol,x.adlRisk]));
-    const byMap=Object.fromEntries(((ok(byR)?.result?.list)||[]).map(x=>[x.symbol,x.fundingRate?+x.fundingRate:undefined]));
-    const okMap={}; (ok(okR)||[]).forEach((r,i)=>{const v=ok(r); if(v?.data?.[0]?.fundingRate!==undefined) okMap[CORE[i]]=+v.data[0].fundingRate;});
-    const st=ok(stR)||{};
-    const kl = ok(klB) || ok(klE);
-    if(!kl) throw new Error('klines unavailable');
-
-    const btc=premMap['BTCUSDT'];
-    $('balance').textContent=btc?'$'+fmt(+btc.markPrice,1):'—';
-    $('subbal').textContent=`baz ${btc?pct((btc.markPrice-btc.indexPrice)/btc.indexPrice,4):'—'} · ADL ${adlMap['BTCUSDT']||'—'} · paper-only`;
-    $('meta').textContent=`${DAY()} · ${TR()} TR · GERÇEK 8S VERİ · START: PAPER`;
-
-    const nodesL=CORE.map(s=>({short:s.replace('USDT',''),bad:premMap[s]&&Math.abs(+premMap[s].lastFundingRate)>=0.0005}));
-    const nodesR=ADL.map(s=>({short:s.replace('USDT',''),bad:adlMap[s]==='HIGH'}));
+    const kb=ok(klB), ke=ok(klE), pr=ok(prem), ad=ok(adlR), by=ok(byR), ox=ok(okR), st=ok(stR);
+    const premMap=Object.fromEntries((pr||[]).filter(x=>x&&CORE.includes(x.symbol)).map(x=>[x.symbol,x]));
+    const adlMap=Object.fromEntries((ad||[]).filter(x=>x&&ADL.includes(x.symbol)&&validAdl(x.adlRisk)).map(x=>[x.symbol,x.adlRisk]));
+    const byMap=Object.fromEntries((by?.result?.list||[]).filter(x=>x&&CORE.includes(x.symbol)&&numeric(x.fundingRate)).map(x=>[x.symbol,+x.fundingRate]));
+    const okMap={}; (ox||[]).forEach((r,i)=>{const v=ok(r); if(numeric(v?.data?.[0]?.fundingRate)) okMap[CORE[i]]=+v.data[0].fundingRate;});
+    const rates=CORE.map(s=>rateOf(premMap,s)).filter(v=>v!==null);
+    const adlCount=ADL.filter(s=>adlMap[s]).length, okCount=Object.keys(okMap).length, byCount=Object.keys(byMap).length;
+    const typeCount=[Boolean(kb&&ke),Boolean(ok(fund)),Boolean(pr),Boolean(ad),Boolean(by&&byCount),okCount===CORE.length].filter(Boolean).length;
+    const snapshot=st?`Paper snapshot: ${st.updated_tr}`:'Durum snapshot: erişilemiyor';
+    const btc=premMap.BTCUSDT;
+    const sourceAge=numeric(btc?.time)?Date.now()-Number(btc.time):null;
+    const btcTimeStatus=sourceAge===null||sourceAge< -30000?'ZAMAN BELİRSİZ':sourceAge>120000?'ESKİ BTC VERİSİ':'BTC kaynak '+Math.max(0,Math.floor(sourceAge/1000))+' sn';
+    $('balance').textContent=numeric(btc?.markPrice)?'$'+fmt(btc.markPrice,1):'—';
+    $('subbal').textContent=`baz ${pct(baseOf(btc),4)} · ADL ${adlMap.BTCUSDT||'—'} · ${btcTimeStatus} · paper-only`;
+    $('meta').textContent=`${DAY()} · ${TR()} TR · ${kb||ke?'8 SAAT MUM VERİSİ':'MUM VERİSİ YOK'} · PAPER`;
+    $('meta').title=snapshot+(numeric(btc?.time)&&Number.isFinite(new Date(+btc.time).getTime())?' · BTC kaynak zamanı: '+new Date(+btc.time).toISOString():' · BTC kaynak zamanı yok');
+    $('snapshot').textContent=snapshot;
+    const nodesL=CORE.map(s=>({short:s.replace('USDT',''),unknown:rateOf(premMap,s)===null,bad:rateOf(premMap,s)!==null&&Math.abs(rateOf(premMap,s))>=0.0005}));
+    const nodesR=ADL.map(s=>({short:s.replace('USDT',''),unknown:!adlMap[s],bad:adlMap[s]==='HIGH'||adlMap[s]==='EXTREMELY_HIGH'}));
     $('radarL').innerHTML=radarSVG(nodesL,'spin','MARKET SCANNER · 8');
     $('radarR').innerHTML=radarSVG(nodesR,'spin-r','RISK ENGINE · 6');
-    $('decision').textContent=(st.rejected||0)>0?'REJECT':'İZLE';
-
-    const nExp=st.experiments||0, nRej=st.rejected||0, nAcc=st.accepted||0;
-    const fundVals=CORE.map(s=>premMap[s]?+premMap[s].lastFundingRate:0);
-    const consensus=fundVals.filter(x=>x>0).length/fundVals.length;
+    $('decision').textContent=!st?'DURUM YOK':st.rejected>0?'REJECT':'İZLE';
+    const nExp=countText(st,'experiments'), nRej=countText(st,'rejected'), nAcc=countText(st,'accepted');
+    const consensus=rates.length===CORE.length?rates.filter(x=>x>0).length/rates.length:null;
     $('kpis').innerHTML=
-      `<div class="kpi"><div class="v">8</div><div class="l">PARİTELER</div></div>`+
-      `<div class="kpi"><div class="v">${st.anomalies||0}</div><div class="l">ANOMALİ</div></div>`+
+      `<div class="kpi"><div class="v">${rates.length}/${CORE.length}</div><div class="l">FUNDING VERİSİ</div></div>`+
+      `<div class="kpi"><div class="v">${countText(st,'anomalies')}</div><div class="l">ANOMALİ</div></div>`+
       `<div class="kpi"><div class="v">${fmt(consensus,2)}</div><div class="l">UZLAŞI</div></div>`+
       `<div class="kpi"><div class="v">${nExp}</div><div class="l">DENEY</div></div>`+
-      `<div class="kpi"><div class="v"><span class="decision">${nRej>0?`RED ${nRej}/${nExp}`:'PAPER · İZLE'}</span></div><div class="l">KARAR · KABUL ${nAcc}</div></div>`;
-
+      `<div class="kpi"><div class="v"><span class="decision">${!st?'DURUM YOK':st.rejected>0?'RED '+nRej+'/'+nExp:'PAPER · İZLE'}</span></div><div class="l">KARAR · KABUL ${nAcc}</div></div>`;
     $('charts').innerHTML=['BTCUSDT','ETHUSDT'].map((sym,i)=>{
-      const rows=ok(i?klE:klB)||[], last=rows[rows.length-1];
-      const f=premMap[sym]?+premMap[sym].lastFundingRate*100:0;
-      return `<div class="chart"><div class="ch"><b>${sym}</b><span class="mut">FUNDING ${fmt(f,4)}% · BAZ ${premMap[sym]?pct((premMap[sym].markPrice-premMap[sym].indexPrice)/premMap[sym].indexPrice,3):'—'}</span><span class="badge hold">PAPER</span></div>${candleChart(null,rows,sym,last)}</div>`;
+      const rows=(i?ke:kb)||[], f=rateOf(premMap,sym);
+      return `<div class="chart"><div class="ch"><b>${sym}</b><span class="mut">FUNDING ${pct(f,4)} · BAZ ${pct(baseOf(premMap[sym]),3)}</span><span class="badge hold">PAPER</span></div>${candleChart(null,rows,sym)}</div>`;
     }).join('');
-
-    $('stData').textContent='8/8';
-    $('stAnom').textContent=String(st.anomalies||0);
-    $('stBt').textContent=String(nExp);
-    $('stVal').textContent=`RED ${nRej}`;
-    $('stPaper').textContent=String(st.paper_orders||0);
-    $('monitors').innerHTML=CORE.slice(0,3).map(s=>{
-      const p=premMap[s], f=p?+p.lastFundingRate*100:0;
-      return `<div class="mini"><div class="s">${s.replace('USDT','')}</div><div class="f">${fmt(f,4)}% · ${adlMap[s]||'—'}</div></div>`;
+    $('stData').textContent=`${rates.length}/${CORE.length}`;
+    $('stAnom').textContent=countText(st,'anomalies');
+    $('stBt').textContent=nExp;
+    $('stVal').textContent=st?'RED '+nRej:'—';
+    $('stPaper').textContent=countText(st,'paper_orders');
+    $('monitors').innerHTML=CORE.slice(0,3).map(s=>`<div class="mini"><div class="s">${s.replace('USDT','')}</div><div class="f">${pct(rateOf(premMap,s),4)} · ${adlMap[s]||'—'}</div></div>`).join('');
+    $('rankings').innerHTML=CORE.slice().sort((a,b)=>(rateOf(premMap,b)===null?-1:Math.abs(rateOf(premMap,b)))-(rateOf(premMap,a)===null?-1:Math.abs(rateOf(premMap,a)))).map(s=>{
+      const f=rateOf(premMap,s);
+      const rows=s==='BTCUSDT'?kb:s==='ETHUSDT'?ke:null;
+      const closes=rows?rows.map(k=>+k[4]):null;
+      return `<div class="row"><span class="gold">${s.replace('USDT','')}</span><span class="${f===null?'mut':f>=0?'up':'down'}">${pct(f,4)}</span>${closes?spark(closes,closes.at(-1)>=closes[0]):'<span class="spark mut" aria-label="Mum verisi yok">—</span>'}</div>`;
     }).join('');
-
-    $('rankings').innerHTML=CORE.slice().sort((a,b)=>Math.abs(+premMap[b]?.lastFundingRate||0)-Math.abs(+premMap[a]?.lastFundingRate||0)).map(s=>{
-      const p=premMap[s], f=p?+p.lastFundingRate*100:0;
-      const vals=(cache.get(B+`klines?symbol=${s}&interval=8h&limit=20`)?.v)||[];
-      const closes=vals.length?vals.map(k=>+k[4]):[1,1];
-      return `<div class="row"><span class="gold">${s.replace('USDT','')}</span><span class="${f>=0?'up':'down'}">${fmt(f,4)}%</span>${spark(closes,f>=0)}</div>`;
-    }).join('');
-
     const spreadRows=[];
     for(const sym of CORE){
-      const r={Binance:premMap[sym]?+premMap[sym].lastFundingRate:undefined,OKX:okMap[sym],Bybit:byMap[sym]};
-      const clean=Object.entries(r).filter(([,v])=>v!==undefined);
+      const r={Binance:rateOf(premMap,sym),OKX:num(okMap[sym]),Bybit:num(byMap[sym])};
+      const clean=Object.entries(r).filter(([,v])=>v!==null);
       if(clean.length<2) continue;
       const lo=clean.reduce((a,b)=>a[1]<b[1]?a:b), hi=clean.reduce((a,b)=>a[1]>b[1]?a:b);
       const sp=hi[1]-lo[1];
-      if(sp>0) spreadRows.push({sym,route:`${lo[0]} → ${hi[0]}`,ann:sp*3*365*100,be:0.0015/sp*8});
+      spreadRows.push({sym,venues:lo[0]+' / '+hi[0],sp});
     }
-    spreadRows.sort((a,b)=>b.ann-a.ann);
+    spreadRows.sort((a,b)=>b.sp-a.sp);
     $('spreadBox').innerHTML=spreadRows.slice(0,4).map(x=>
-      `<div class="row"><span class="gold">${x.sym.replace('USDT','')}</span><span class="mut">${x.route}</span><span class="up">${fmt(x.ann,1)}%/y</span><span class="mut">${fmt(x.be,0)}s</span></div>`).join('')
-      || '<div class="row mut">Spread verisi bekleniyor…</div>';
-
-    const logs=(st.paper_log||[]).slice(0,4).map(o=>
-      `<div class="row"><span class="mut">${o.t}</span><span class="gold">${o.sym}</span><span class="${o.side==='SELL'?'down':'up'}">${o.side}</span><span>${fmt(o.notional,0)}$</span></div>`);
-    if(!logs.length) logs.push(`<div class="row"><span class="mut">${nExp} deney · ${nRej} red · ${nAcc} kabul</span><span class="gold">PAPER</span></div>`);
+      `<div class="row"><span class="gold">${x.sym.replace('USDT','')}</span><span class="mut">${x.venues}</span><span>${fmt(x.sp*100,4)} yp</span></div>`).join('')
+      || '<div class="row mut">Karşılaştırılabilir veri yok.</div>';
+    const routes=new Set(spreadRows.slice(0,4).map(x=>x.venues.split(' / ').sort().join('|')));
+    document.querySelectorAll('.route-guide').forEach(p=>p.classList.toggle('active',routes.has(p.dataset.route)));
+    const logs=st?st.paper_log.filter(safeLog).slice(0,4).map(o=>
+      `<div class="row"><span class="mut">${o.t}</span><span class="gold">${o.sym}</span><span class="${o.side==='SELL'?'down':'up'}">${o.side}</span><span>${fmt(o.notional,0)}$ sim.</span></div>`):[];
+    if(!logs.length) logs.push(st?'<div class="row mut">Simüle işlem kaydı gösterilemiyor.</div>':'<div class="row mut">Durum verisi yok.</div>');
     $('logBox').innerHTML=logs.join('');
-
-    $('tabScan').textContent=`${CORE.length} PARİTE · ${TR()}`;
-    $('tabRisk').textContent=`${ADL.filter(s=>adlMap[s]==='HIGH').length} YÜKSEK ADL · ${TR()}`;
-    $('clock').textContent=`${TR()} TR · CANLI · 6 KAYNAK`;
+    $('tabScan').textContent=`${rates.length}/${CORE.length} PARİTE · ${TR()}`;
+    const high=ADL.filter(s=>['HIGH','EXTREMELY_HIGH'].includes(adlMap[s])).length;
+    $('tabRisk').textContent=adlCount===ADL.length?`${high} YÜKSEK ADL · ${adlCount}/${ADL.length}`:`ADL ${adlCount}/${ADL.length} · EKSİK`;
+    const complete=typeCount===6&&rates.length===CORE.length&&adlCount===ADL.length&&byCount===CORE.length&&okCount===CORE.length;
+    $('clock').textContent=`${TR()} TR · ${complete?(sourceAge===null||sourceAge< -30000||sourceAge>120000?'BTC ZAMAN UYARISI':'PİYASA VERİSİ'):typeCount?'KISMİ VERİ':'VERİ YOK'} · ${typeCount}/6 uç tipi · OKX ${okCount}/8`;
   }catch(e){
-    $('clock').textContent=`${TR()} TR · BAĞLANTI HATASI`;
+    $('clock').textContent=`${TR()} TR · GÖSTERİM HATASI`;
+    $('snapshot').textContent='Durum gösterilemiyor';
+    for(const id of ['balance','subbal','decision','stData','stAnom','stBt','stVal','stPaper','tabScan','tabRisk']) $(id).textContent='—';
+    for(const id of ['kpis','charts','monitors','rankings','spreadBox','logBox','radarL','radarR']) $(id).textContent='Veri gösterilemiyor';
     console.error('hud render:',e);
   }
 }
