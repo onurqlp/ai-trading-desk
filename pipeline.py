@@ -66,26 +66,56 @@ HYPOTHESES = [
 
 def validate_research_source(source_path=None, *, require_volume=True):
     """Pure CSV validation: no database is opened and no values are filled."""
-    rows = bt.load_btc_csv(source_path) if source_path is not None else bt.load_btc_csv()
+    rows = (
+        bt.load_btc_csv(source_path) if source_path is not None else bt.load_btc_csv()
+    )
     coverage = bt.series_coverage(rows)
     bt.split_research_rows(rows)
     if require_volume and any(
-        isinstance(r.get("volume"), bool) or not isinstance(r.get("volume"), (int, float))
-        or not math.isfinite(r["volume"]) or r["volume"] < 0
+        isinstance(r.get("volume"), bool)
+        or not isinstance(r.get("volume"), (int, float))
+        or not math.isfinite(r["volume"])
+        or r["volume"] < 0
         for r in rows
     ):
-        raise bt.SeriesIntegrityError("observed source volume incomplete or invalid; research blocked")
+        raise bt.SeriesIntegrityError(
+            "observed source volume incomplete or invalid; research blocked"
+        )
     return rows, coverage
+
+
+def _activated_source():
+    """Onayli ve hash sabitli arastirma kaynagi; degismisse fail-closed."""
+    import hashlib
+
+    if not C.ACTIVE_RESEARCH_SOURCE:
+        return None
+    p = C.RESEARCH_CSV
+    if (
+        not p.exists()
+        or hashlib.sha256(p.read_bytes()).hexdigest() != C.RESEARCH_CSV_SHA256
+    ):
+        raise bt.SeriesIntegrityError(
+            "activated research source hash mismatch; research blocked"
+        )
+    return p
 
 
 def run_research(names=None, con=None, source_path=None):
     # Gate source integrity before opening any research connection or writing.
     if source_path is not None:
-        raise bt.SeriesIntegrityError("explicit candidate is validation-only; database activation not approved")
+        raise bt.SeriesIntegrityError(
+            "explicit candidate is validation-only; database activation not approved"
+        )
+    source = _activated_source()
     names = names or HYPOTHESES
-    rows, _ = validate_research_source(
-        require_volume="volume_surge_long" in names
+    rows, coverage = validate_research_source(
+        source, require_volume="volume_surge_long" in names
     )
+    if not coverage.get("contiguous"):
+        raise bt.SeriesIntegrityError(
+            "activated source coverage invalid; research blocked"
+        )
     own = con is None
     con = con if con is not None else S.connect()
     _, holdout = bt.split_research_rows(rows)
@@ -157,16 +187,31 @@ def run_research(names=None, con=None, source_path=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--research", action="store_true")
-    ap.add_argument("--source-csv", type=Path, help="Explicit candidate source; dry-run only")
-    ap.add_argument("--dry-run", action="store_true", help="Validate source coverage without DB or research output")
+    ap.add_argument(
+        "--source-csv", type=Path, help="Explicit candidate source; dry-run only"
+    )
+    ap.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Validate source coverage without DB or research output",
+    )
     a = ap.parse_args()
     if a.source_csv is not None and not a.dry_run:
         ap.error("explicit candidate requires --dry-run; activation is not approved")
     try:
         if a.dry_run:
             _, coverage = validate_research_source(a.source_csv)
-            print(json.dumps({"mode": "source_validation_only", "coverage": coverage,
-                              "db_opened": False, "candidate_activated": False}, indent=2))
+            print(
+                json.dumps(
+                    {
+                        "mode": "source_validation_only",
+                        "coverage": coverage,
+                        "db_opened": False,
+                        "candidate_activated": False,
+                    },
+                    indent=2,
+                )
+            )
             return
         res = run_research()
     except bt.SeriesIntegrityError as exc:

@@ -111,6 +111,48 @@ def backfill_2026(con=None):
     return len(rows)
 
 
+def backfill_complete_csv(con=None):
+    """Onayli eksiksiz 2026 8s kaynagini DuckDB'ye append-only yukle (hash sabitli)."""
+    import hashlib
+
+    own = con is None
+    con = con or connect()
+    p = C.RESEARCH_CSV
+    if (
+        not p.exists()
+        or hashlib.sha256(p.read_bytes()).hexdigest() != C.RESEARCH_CSV_SHA256
+    ):
+        raise ValueError("activated research CSV hash mismatch")
+    nc = nf = 0
+    with p.open("r", encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            ts = int(
+                dt.datetime.strptime(r["utc"], "%Y-%m-%d %H:%M")
+                .replace(tzinfo=dt.timezone.utc)
+                .timestamp()
+                * 1000
+            )
+            o, h, l, c = (
+                float(r["open"]),
+                float(r["high"]),
+                float(r["low"]),
+                float(r["close"]),
+            )
+            vol = float(r["volume"]) if r.get("volume") else None
+            fr = float(r["funding_rate"])
+            nc += con.execute(
+                "INSERT INTO candles VALUES ('BTCUSDT','8h',?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+                (ts, o, h, l, c, vol),
+            ).rowcount
+            nf += con.execute(
+                "INSERT INTO funding VALUES ('BTCUSDT',?,?,NULL,NULL,'Regular') ON CONFLICT DO NOTHING",
+                (ts, fr),
+            ).rowcount
+    if own:
+        con.close()
+    return {"candles_added": nc, "funding_added": nf}
+
+
 def stats(con=None):
     own = con is None
     con = con or connect()
@@ -139,12 +181,15 @@ def _now_tr():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--backfill", action="store_true")
+    ap.add_argument("--backfill-complete", action="store_true")
     ap.add_argument("--stats", action="store_true")
     a = ap.parse_args()
     if a.backfill:
         n = backfill_2026()
         print(f"BACKFILL_OK rows={n}")
-    if a.stats or a.backfill:
+    if a.backfill_complete:
+        print("BACKFILL_COMPLETE_OK", json.dumps(backfill_complete_csv()))
+    if a.stats or a.backfill or a.backfill_complete:
         print(json.dumps(stats(), indent=2, sort_keys=True))
 
 

@@ -24,8 +24,9 @@ desk/.venv/Scripts/python.exe -m desk.scheduler --loop
 # Yerel canlı panel (http://127.0.0.1:8765/)
 desk/.venv/Scripts/python.exe -m desk.live.server --port 8765
 
-# 2026 regresyon ve araştırma hattı
+# 2026 regresyon ve araştırma hattı (eksiksiz 1086 bar, hash-sabitli)
 desk/.venv/Scripts/python.exe -m desk.components.05_backtester --regression
+desk/.venv/Scripts/python.exe -m desk.storage --backfill-complete
 desk/.venv/Scripts/python.exe -m desk.pipeline --research
 desk/.venv/Scripts/python.exe -m pytest -q desk/tests
 ```

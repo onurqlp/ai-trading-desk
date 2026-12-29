@@ -16,15 +16,20 @@ va = importlib.import_module("desk.components.06_validator")
 def _rows(n=20):
     return [
         {
-            "utc": (dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
-                    + i * dt.timedelta(hours=8)).isoformat(),
+            "utc": (
+                dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc)
+                + i * dt.timedelta(hours=8)
+            ).isoformat(),
             "open": 100.0 + i * 0.1,
             "high": 101.0 + i * 0.1,
             "low": 99.0 + i * 0.1,
             "close": 100.0 + i * 0.1,
             "funding": 0.0001,
-            "funding_time_ms": int(dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc).timestamp()
-                                   * 1000 + i * 8 * 3600 * 1000 + (i % 7)),
+            "funding_time_ms": int(
+                dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc).timestamp() * 1000
+                + i * 8 * 3600 * 1000
+                + (i % 7)
+            ),
             "ret": 0.001,
         }
         for i in range(n)
@@ -114,6 +119,7 @@ def test_anomaly_synthetic_volume():
     assert any(x["symbol"] == "BTCUSDT" and x["kind"] == "VOLUME" for x in out), out
     con.close()
 
+
 def test_contiguous_exact_funding_and_hold():
     rows = _rows(15)
     seen = []
@@ -133,12 +139,27 @@ def test_contiguous_exact_funding_and_hold():
         ) == dt.timedelta(hours=32)
         assert trade["funding_pnl"] == pytest.approx(-direction * 4 * 0.0001)
         gross = direction * (rows[7]["open"] / rows[3]["open"] - 1)
-        assert trade["net"] == pytest.approx(gross - C.ROUND_TRIP_COST - direction * 4 * 0.0001)
+        assert trade["net"] == pytest.approx(
+            gross - C.ROUND_TRIP_COST - direction * 4 * 0.0001
+        )
 
 
-@pytest.mark.parametrize("case", ["gap", "duplicate", "unordered", "malformed", "non_utc",
-                                  "misaligned", "bad_price", "bad_funding", "missing_funding",
-                                  "funding_timestamp_missing", "funding_timestamp_outside"])
+@pytest.mark.parametrize(
+    "case",
+    [
+        "gap",
+        "duplicate",
+        "unordered",
+        "malformed",
+        "non_utc",
+        "misaligned",
+        "bad_price",
+        "bad_funding",
+        "missing_funding",
+        "funding_timestamp_missing",
+        "funding_timestamp_outside",
+    ],
+)
 def test_research_rejects_invalid_time_or_values(case):
     rows = _rows(12)
     if case == "gap":
@@ -173,14 +194,17 @@ def test_research_rejects_invalid_time_or_values(case):
         bt.walk_forward(rows, no_signal)
 
 
-def test_research_actual_csv_blocked_before_db(monkeypatch):
+def test_research_activated_source_hash_guard_before_db(monkeypatch):
     pipe = importlib.import_module("desk.pipeline")
 
     def forbidden(*args):
-        pytest.fail("incomplete data must not open or mutate the research DB")
+        pytest.fail(
+            "unverified activated source must not open or mutate the research DB"
+        )
 
+    monkeypatch.setattr(C, "RESEARCH_CSV_SHA256", "0" * 64)
     monkeypatch.setattr(pipe.S, "connect", forbidden)
-    with pytest.raises(bt.SeriesIntegrityError, match="524/1081"):
+    with pytest.raises(bt.SeriesIntegrityError, match="hash mismatch"):
         pipe.run_research()
 
 
@@ -212,14 +236,15 @@ def test_research_cost_and_grid_use_holdout_only(monkeypatch):
             return (0,)
 
     def study_spy(used_rows, signal_fn, **kw):
-        calls.append((used_rows[0]["utc"], len(used_rows), kw.get("fee_rt"),
-                      kw.get("hold_bars")))
+        calls.append(
+            (used_rows[0]["utc"], len(used_rows), kw.get("fee_rt"), kw.get("hold_bars"))
+        )
         return original_study(used_rows, signal_fn, **kw)
 
     def forbidden(*args, **kwargs):
         pytest.fail("synthetic test must not open actual research DB")
 
-    monkeypatch.setattr(bt, "load_btc_csv", lambda: rows)
+    monkeypatch.setattr(bt, "load_btc_csv", lambda path=None: rows)
     monkeypatch.setattr(bt, "event_study", study_spy)
     monkeypatch.setattr(pipe.S, "connect", forbidden)
     monkeypatch.setattr(pipe.va, "record", lambda *args, **kw: None)
@@ -231,8 +256,12 @@ def test_research_cost_and_grid_use_holdout_only(monkeypatch):
     assert calls[2][2] == 2 * C.ROUND_TRIP_COST
     assert [c[3] for c in calls[3:]] == [3, 4, 5]
 
-def test_funding_timestamp_and_volume_preserved_and_candidate_validation_no_db(monkeypatch):
+
+def test_funding_timestamp_and_volume_preserved_and_candidate_validation_no_db(
+    monkeypatch,
+):
     import io
+
     pipe = importlib.import_module("desk.pipeline")
     local = _rows(2)
     moment = local[0]["funding_time_ms"] + 8
@@ -242,7 +271,7 @@ def test_funding_timestamp_and_volume_preserved_and_candidate_validation_no_db(m
             return io.StringIO(
                 "utc,open,high,low,close,volume,funding_rate,funding_time_ms,log_ret\n"
                 f"2026-01-01 00:00,100,101,99,100,20,0.0001,{moment},0\n"
-                f"2026-01-01 08:00,100,101,99,100,30,0.0002,{moment+28800000},0\n"
+                f"2026-01-01 08:00,100,101,99,100,30,0.0002,{moment + 28800000},0\n"
             )
 
     def forbidden(*args):
@@ -252,7 +281,7 @@ def test_funding_timestamp_and_volume_preserved_and_candidate_validation_no_db(m
     source = MemoryCSV()
     rows, coverage = pipe.validate_research_source(source)
     assert coverage["contiguous"] and coverage["missing_funding_event_timestamps"] == 0
-    assert [r["funding_time_ms"] for r in rows] == [moment, moment+28800000]
+    assert [r["funding_time_ms"] for r in rows] == [moment, moment + 28800000]
     assert [r["volume"] for r in rows] == [20, 30]
     with pytest.raises(bt.SeriesIntegrityError, match="activation not approved"):
         pipe.run_research(source_path=source)
@@ -263,12 +292,18 @@ def test_explicit_candidate_rejected_even_with_provided_connection(monkeypatch):
 
     class ForbiddenConnection:
         def execute(self, *args, **kwargs):
-            pytest.fail("validation-only candidate must not execute even with supplied connection")
+            pytest.fail(
+                "validation-only candidate must not execute even with supplied connection"
+            )
 
     def forbidden(*args, **kwargs):
-        pytest.fail("candidate run_research must reject before validating or opening DB")
+        pytest.fail(
+            "candidate run_research must reject before validating or opening DB"
+        )
 
     monkeypatch.setattr(pipe, "validate_research_source", forbidden)
     monkeypatch.setattr(pipe.S, "connect", forbidden)
     with pytest.raises(bt.SeriesIntegrityError, match="activation not approved"):
-        pipe.run_research(source_path="nonactivated-candidate.csv", con=ForbiddenConnection())
+        pipe.run_research(
+            source_path="nonactivated-candidate.csv", con=ForbiddenConnection()
+        )
