@@ -9,10 +9,11 @@ kurmak ve çalışan bir **canlı web paneli** yayınlamak.
 1. Çalışan canlı site (Vercel + GitHub) — ilk teslim.
 2. Veri deposu + anomali + backtest + bağımsız doğrulama + paper motor.
 3. Zamanlayıcı ve otomatik günlük rapor.
-4. **Telegram en son** (opt-in, salt okunur, emir komutu yok).
+4. **Telegram projeden çıkarıldı** (kullanıcı kararı); yerine `live/state.json`
+   GitHub/Vercel otomatik senkronu kuruldu (`auto_deploy.py`).
 
 ## Teslimatlar
-- `desk/` (10 bileşen + `live/` + `storage.py` + `scheduler.py` + `tests/`)
+- `desk/` (9 bileşen + `live/` + `storage.py` + `scheduler.py` + `auto_deploy.py` + `tests/`)
 - `desk/CONTROL.md` — adım adım PASS/FAIL kontrol listesi
 - `desk/goal.md` — bu dosya (≤4.000 karakter)
 - Yayındaki canlı URL (Vercel) ve GitHub deposu
@@ -23,7 +24,7 @@ kurmak ve çalışan bir **canlı web paneli** yayınlamak.
 - Risk limitleri AI'dan bağımsız, sabit ve salt okunur.
 - Hiçbir performans rakamı uydurulmaz; her deney kayıtlı veriden üretilir.
 - Komisyon, kayma, funding ve look-ahead kontrolü zorunlu.
-- Sırlar (Telegram token vb.) depoya yazılmaz, yalnızca env.
+- Sırlar depoya yazılmaz, yalnızca env.
 
 ## Başarı kriteri
 - Canlı site HTTP 200, veri dolu, konsol hatası 0, 30 sn'de kendiliğinden güncellenir.

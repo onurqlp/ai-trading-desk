@@ -26,7 +26,7 @@ risk limitleri bağımsız · sırlar yalnızca env · canlı veri gerçek Binan
 $py='C:\Users\Pc\Documents\Varsayılan Proje\desk\.venv\Scripts\python.exe'
 & $py -m pytest -q desk/tests
 & $py -m desk.components.05_backtester --regression
-& $py -m desk.components.09_telegram --dry-run
+& $py -m desk.auto_deploy
 git -C 'C:\Users\Pc\Documents\Varsayılan Proje\desk' status --porcelain
 ```
 Canlı doğrulama: https://ai-trading-desk-onurqlp-7179.vercel.app/ (tarayıcı konsol + 30 sn sayaç).

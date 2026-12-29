@@ -4,6 +4,11 @@
 Canlı: https://ai-trading-desk-onurqlp-7179.vercel.app/ · HUD SHA256 `0495086a433b4d8526cfed8aea2db521132891f0721995a0938f073f09230ce2`
 **Plan:** `C:\Users\Pc\.opencode\plan\dot-6-12-qc-plani.md` · **Gate 2:** `desk\gate2_dot_ic_qc_sonuc.md`
 
+> **Son güncelleme (kullanıcı kararı, 29 Ara 22:40+):** Telegram bileşeni projeden tamamen kaldırıldı;
+> aşağıdaki QC12'deki Telegram satırı kaldırma öncesi o anki doğrulamayı belgeler. Yerine
+> `auto_deploy.py` (`live/state.json` → GitHub/Vercel otomatik senkron) eklendi ve
+> `scheduler --loop` PC uykusuz çalışmaya alındı.
+
 ## 12'li QC Tablosu
 
 | # | Alt ajan | Sonuç | Kanıt (kısaltılmış) |

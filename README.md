@@ -1,6 +1,6 @@
 # AI Trading Desk (paper-only)
 
-Gerçek Binance / OKX / Bybit **açık** verisiyle çalışan modüler kripto araştırma masası.
+Gerçek Binance / OKX / Bybit **açık** verisiyle çalışan 9 modüllü kripto araştırma masası.
 **Gerçek emir yok · fonlu hesap anahtarı yok · private API çağrısı yok · yatırım tavsiyesi değildir.**
 
 - Canlı site: https://ai-trading-desk-onurqlp-7179.vercel.app/
@@ -43,7 +43,12 @@ desk/.venv/Scripts/python.exe -m pytest -q desk/tests
 | `components/08_paper_trader.py` | Sinyal → risk → simüle fill → kayıt | `--demo`; private API AST testi |
 | `components/09_telegram.py` | **EN SON**: opt-in, salt okunur bildirim | `--dry-run`; token yalnızca env |
 | `components/10_daily_report.py` | Günlük markdown + `live/state.json` | `--build` |
+| `auto_deploy.py` | `live/state.json` değişince otomatik GitHub commit/push → Vercel auto-deploy | `--once` / `scheduler --once`: `deployed` veya `unchanged` |
 | `live/` | 30 sn otomatik yenilenen canlı panel | Tarayıcı: veri dolu, konsol hatası 0 |
+
+> **Telegram:** kullanıcı kararıyla projeden tamamen kaldırıldı (bildirim/gönderim yok).
+> **7/24 otomasyon:** PC uykuda olmadığı için `python -m desk.scheduler --loop` sürekli çalışır;
+> her 15 dk'da veri/anomali/state senkronu, 02:00 gece hazırlığı, 07:00 günlük rapor.
 | `pipeline.py` | Hipotez → backtest → doğrulama → `experiments` | `--research` |
 
 ## Veri ve güvenlik

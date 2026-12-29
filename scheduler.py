@@ -5,7 +5,8 @@ Kullanim:
     python -m desk.scheduler --loop     # APScheduler ile surekli
 
 Frekans (TR saati): 15 dk anomali, 1 sa canli veri, 02:00 arastirma, 07:00 rapor.
-Telegram bilincli olarak en son asamaya birakildi; burada cagrilmaz.
+Telegram projesi kullanici karariyla tamamen kaldirildi; canli state.json
+her turda GitHub'a otomatik senkron edilir (auto_deploy.py) -> Vercel auto-deploy.
 """
 
 import argparse
@@ -14,6 +15,7 @@ import importlib
 import json
 import time
 
+from . import auto_deploy
 from . import config as C
 from . import storage as S
 
@@ -29,7 +31,6 @@ MODULE_NAMES = {
     6: "validator",
     7: "risk_manager",
     8: "paper_trader",
-    9: "telegram",
     10: "daily_report",
 }
 
@@ -45,6 +46,7 @@ def run_once(verbose=True):
         ("market_data", lambda: _mod(1).snapshot()),
         ("anomaly_scanner", lambda: _mod(2).scan()),
         ("daily_report", lambda: _mod(10).build()[0]),
+        ("state_auto_deploy", lambda: auto_deploy.sync()["status"]),
     ):
         try:
             r = fn()
@@ -74,6 +76,9 @@ def run_loop():
         lambda: _mod(1).snapshot(), "interval", minutes=15, id="market_snapshot"
     )
     sched.add_job(lambda: _mod(2).scan(), "interval", minutes=15, id="anomaly_scan")
+    sched.add_job(
+        lambda: auto_deploy.sync(), "interval", minutes=15, id="state_auto_deploy"
+    )
     sched.add_job(run_once, "cron", hour=2, minute=0, id="night_research_prep")
     sched.add_job(
         lambda: _mod(10).build(), "cron", hour=7, minute=0, id="morning_report"
