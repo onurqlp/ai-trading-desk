@@ -33,6 +33,13 @@ Canlı: https://ai-trading-desk-onurqlp-7179.vercel.app/ · HUD SHA256 `0495086a
 - `03ec23d`: `08_paper_trader.py` DB transaction + `source_ts_ms` korumaları ve 3 ek test → 158 → **161 test**.
 - Gate 4: Dot REZERVE mesajı `ses_d3e61c61cffekVphZrwWB6MLGD` oturumuna kuyruklu teslim (`delivered: true`); yeni üretim/yayın yetkisi yok.
 
+## Gate 6 Delta QC (kullanıcı kararları + Mithat geri bildirimi, 22:40–22:52 TR)
+- **Telegram tamamen kaldırıldı:** `components/09_telegram.py` ve `reports/telegram_preview.md` silindi; üretim kodunda Telegram/gönderim **0**.
+- **5. sınır çözüldü (otomasyon):** `auto_deploy.py` yalnızca `live/state.json` değişince commit/push → Vercel auto-deploy. Kanıt: `[22:44:36] DEPLOYED commit=f1b84ef`, ardından `{"status":"unchanged"}`.
+- **4. sınır çözüldü:** PC uyumayacağı için `python -m desk.scheduler --loop` kalıcı çalışıyor (PID 16592/26732); her 15 dk veri/anomali/state senkronu.
+- **QC1 hareket şikâyeti giderildi (`dc2dc4d`):** 2 sn canlı `ticker/price` tik'i + son mum/fiyat etiketi güncellemesi + grafik tarama çizgisi + yön flaşı; `validJSON` kuralı eklendi. Kanıt: `node --check` exit 0; canlı 22:51:27 → 22:51:35 `$47.765,0 → $47.760,1`, SVG fiyat etiketi `47.760,1`, `tickState=CANLI TİK`, `consoleErrors=[]`; ekran görüntüsünde kırmızı düşüş flaşı ve `CANLI $47.757,4 · 2 sn` görüldü.
+- **Kalan eksik (açık, onay bekliyor):** 2026 araştırma serisi 524/1081 → `RESEARCH_BLOCKED` (Dot'un eksiksiz aday verisi doğrulandı ama etkinleştirme için ayrı GO gerekli); HUD videoyla piksel-birebir değil (sağ radar 6 düğüm, mobil KPI 3 sütun) — hareket şikâyeti kapanmış olsa da stilize fark sürüyor.
+
 ## Doğrulama komutları (son tur çıktıları)
 ```
 161 passed in 1.83s
