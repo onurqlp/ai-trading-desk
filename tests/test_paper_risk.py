@@ -305,3 +305,47 @@ def test_concurrent_submissions_cannot_exceed_exposure(monkeypatch):
         c1.close()
         c2.close()
         con.close()
+
+def test_active_caller_transactions_rejected_and_preserved(monkeypatch):
+    monkeypatch.setattr(pt.time, "time", lambda: NOW_MS / 1000)
+    con = duckdb.connect(":memory:")
+    con.execute(S.SCHEMA)
+    for i in range(5):
+        _insert_paper_fixture(con, f"opening{i}", NOW_MS-1000, 5, 100, 0)
+    c1, c2 = con.cursor(), con.cursor()
+    try:
+        c1.execute("BEGIN TRANSACTION")
+        c2.execute("BEGIN TRANSACTION")
+        _insert_paper_fixture(c1, "caller_one_pending", NOW_MS, 1, 10, 0)
+        _insert_paper_fixture(c2, "caller_two_pending", NOW_MS, 1, 10, 0)
+        result1 = pt.submit("BTCUSDT", "BUY", 4, 100, con=c1, source_ts_ms=NOW_MS)
+        result2 = pt.submit("BTCUSDT", "BUY", 4, 100, con=c2, source_ts_ms=NOW_MS)
+        assert [result1["status"], result2["status"]] == ["REJECTED", "REJECTED"]
+        assert c1.execute("SELECT count(*) FROM paper_orders WHERE id='caller_one_pending'").fetchone()[0] == 1
+        assert c2.execute("SELECT count(*) FROM paper_orders WHERE id='caller_two_pending'").fetchone()[0] == 1
+        c1.execute("COMMIT")
+        c2.execute("COMMIT")
+        assert con.execute("SELECT count(*) FROM paper_orders").fetchone()[0] == 7
+        assert con.execute("SELECT sum(qty*price) FROM paper_orders").fetchone()[0] == 2520
+    finally:
+        c1.close()
+        c2.close()
+        con.close()
+
+
+def test_rejected_own_transaction_leaves_autocommit_usable(monkeypatch):
+    monkeypatch.setattr(pt.time, "time", lambda: NOW_MS / 1000)
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute(S.SCHEMA)
+        for i in range(6):
+            _insert_paper_fixture(con, f"opening{i}", NOW_MS-1000, 5, 100, 0)
+        rejected = pt.submit("BTCUSDT", "BUY", 1, 100, con=con, source_ts_ms=NOW_MS)
+        assert rejected["status"] == "REJECTED"
+        # Rejection must close only submit's own transaction.
+        a = con.execute("SELECT current_transaction_id()").fetchone()[0]
+        b = con.execute("SELECT current_transaction_id()").fetchone()[0]
+        assert a != b
+        assert con.execute("SELECT count(*) FROM paper_orders").fetchone()[0] == 6
+    finally:
+        con.close()

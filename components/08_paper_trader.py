@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import time
 import uuid
+import duckdb
 
 from .. import config as C
 from .. import storage as S
@@ -60,6 +61,18 @@ def _exposure_and_pnl(con, now_ms):
     return exposure, daily_pnl
 
 
+def _is_autocommit(con):
+    # DuckDB: iki ayrik SELECT autocommit ise farkli transaction ID,
+    # zaten acik islemde ayni ID verir. Ic ice BEGIN denemesi ise cagiranin
+    # islemini abort edebildiginden once yazmasiz tespit zorunlu.
+    try:
+        a = con.execute("SELECT current_transaction_id()").fetchone()[0]
+        b = con.execute("SELECT current_transaction_id()").fetchone()[0]
+        return type(a) is int and type(b) is int and a != b
+    except Exception:
+        return False
+
+
 def submit(symbol, side, qty, price, con=None, note="paper simulation", *,
            source_ts_ms=None):
     """Simule emir; kaynak UTC epoch milisaniye damgasi zorunludur.
@@ -67,6 +80,8 @@ def submit(symbol, side, qty, price, con=None, note="paper simulation", *,
     Cagiran katman damgayi acik piyasa kaynagina baglamakla sorumludur;
     bu fonksiyon damganin turunu, gelecekte olmamasini ve tazeligini kontrol eder.
     Gecersiz girdi risk kapisindan once DB baglantisi acmaz.
+    Disaridan gelen con autocommit olmali; aktif caller islemine dokunulmaz.
+    Cagiran, submit boyunca con'u baska kodun eszamanli kullanmamasini saglar.
     """
     def rejected(reason, notional=None):
         return {"status": "REJECTED", "reason": reason, "notional": notional}
@@ -101,8 +116,16 @@ def submit(symbol, side, qty, price, con=None, note="paper simulation", *,
             return rejected(reason, notional)
         own = con is None
         if own:
-            con = S.connect()
+            try:
+                con = S.connect()
+            except duckdb.Error:
+                return rejected("paper DB bağlantısı doğrulanamadı", notional)
+        begun = False
         try:
+            if not _is_autocommit(con):
+                return rejected("caller işlemi aktif veya bağlantı durumu bilinmiyor", notional)
+            con.execute("BEGIN TRANSACTION")
+            begun = True
             now_ms = int(time.time() * 1000)
             exposure, daily_pnl = _exposure_and_pnl(con, now_ms)
             ok, reason = risk.check(notional, exposure, daily_pnl,
@@ -115,6 +138,8 @@ def submit(symbol, side, qty, price, con=None, note="paper simulation", *,
                 "INSERT INTO paper_orders VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (oid, now_ms, symbol, side, qty, price, fee, "FILLED_PAPER", 0.0, note),
             )
+            con.execute("COMMIT")
+            begun = False
             return {
                 "id": oid,
                 "status": "FILLED_PAPER",
@@ -122,7 +147,15 @@ def submit(symbol, side, qty, price, con=None, note="paper simulation", *,
                 "fee": fee,
                 "reason": reason,
             }
+        except duckdb.Error:
+            return rejected("paper DB işlemi doğrulanamadı", notional)
         finally:
+            # Yalniz submit'in basariyla baslattigi islemi geri al.
+            if begun:
+                try:
+                    con.execute("ROLLBACK")
+                except duckdb.Error:
+                    pass
             if own:
                 con.close()
 
@@ -133,7 +166,6 @@ def main():
                     help="yalnız bellek içinde sentetik paper simülasyonu")
     a = ap.parse_args()
     if a.demo:
-        import duckdb
         con = duckdb.connect(":memory:")
         try:
             con.execute(S.SCHEMA)
