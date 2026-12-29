@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Trading Desk · Canlı Piyasa ve Risk Paneli</title>
+<style>
+  :root{--bg:#0b0f14;--card:#131a22;--line:#243040;--txt:#e6edf3;--mut:#8b9bb0;--acc:#f0b90b;--red:#f6465d;--grn:#0ecb81;--blu:#3b82f6}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+  h1{font-size:22px;margin:0;color:var(--acc);letter-spacing:.02em}
+  .sub{color:var(--mut);margin:3px 0 0;font-size:12px}
+  .status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mut)}
+  .pill{background:#13271e;border:1px solid #1e5c3e;color:var(--grn);border-radius:20px;padding:4px 10px;font-weight:600}
+  .pill.warn{background:#2a1e12;border-color:#6b4a15;color:var(--acc)}
+  .pill.err{background:#2a1418;border-color:#6b2230;color:var(--red)}
+  button{background:var(--acc);color:#111;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+  button:hover{filter:brightness(1.08)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  @media(max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+  .kpi .l{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .kpi .v{font-size:19px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+  h2{font-size:15px;margin:0 0 10px;border-left:3px solid var(--acc);padding-left:9px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+  th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .red{color:var(--red)}.grn{color:var(--grn)}.acc{color:var(--acc)}.blu{color:var(--blu)}
+  .note{color:var(--mut);font-size:11px;margin-top:10px;border-top:1px solid var(--line);padding-top:9px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+  .row:last-child{border:0}
+  .tag{font-size:10px;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--mut);margin-left:5px}
+  footer{color:var(--mut);font-size:11px;text-align:center;padding:12px 0 4px}
+  .empty{color:var(--mut);padding:12px 0;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>AI TRADING DESK · CANLI</h1>
+      <p class="sub">Binance / OKX / Bybit açık API · paper-only araştırma paneli · yatırım tavsiyesi değildir</p>
+    </div>
+    <div class="status">
+      <span id="pill" class="pill">Bağlanıyor…</span>
+      <span id="clock">—</span>
+      <span id="countdown">30 sn</span>
+      <button id="refresh">Yenile</button>
+    </div>
+  </header>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="card">
+    <h2>BTC Futures · 30 / 40 / 50x Tasfiye Riski (8s gerçek mum)</h2>
+    <table id="riskTbl"></table>
+    <div class="note" id="riskNote"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Borsalar Arası Funding Spread</h2>
+      <table id="spreadTbl"></table>
+      <div class="note">Anlık oran farkı · başabaş süre ≈ %0,15 tur maliyeti / (8s spread) × 8 sa. Spread transfer süresinde kaybolabilir.</div>
+    </div>
+    <div class="card">
+      <h2>Anomali Akışı</h2>
+      <div id="anomList"></div>
+      <div class="note">Eşikler: |funding| ≥ %0,05/8s · 8s hacim z-skoru ≥ 2,5 · |baz| ≥ %0,10. Yalnızca izleme, sinyal değildir.</div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Canlı Funding ve ADL</h2>
+      <table id="fundTbl"></table>
+    </div>
+    <div class="card">
+      <h2>Masa Durumu (yerel günlük rapor)</h2>
+      <div id="deskState"></div>
+      <div class="note">Yerel masa çalıştığında <code>state.json</code> üzerinden güncellenir; bu yayındaki canlı piyasa verisinden bağımsızdır.</div>
+    </div>
+  </div>
+
+  <footer>Otomatik yenileme: 30 sn · Kaynak: Binance fapi / OKX v5 / Bybit v5 açık uçlar · Gerçek emir yok, fonlu hesap erişimi yok.</footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const CORE = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","LINKUSDT"];
+const LEV = [30,40,50], MMR = 0.004, TAKER = 0.001;
+const B = "https://fapi.binance.com/fapi/v1/";
+const cache = new Map();
+let timer = null, countdown = 30;
+
+const fmt=(x,d=2)=>Number(x).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(x,d=2)=>fmt(x*100,d)+'%';
+const std=a=>{const m=a.reduce((s,x)=>s+x,0)/a.length;return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/a.length)};
+
+async function get(url, ttl=25000){
+  const hit=cache.get(url);
+  if(hit && Date.now()-hit.t<ttl) return hit.v;
+  const c=new AbortController(), id=setTimeout(()=>c.abort(),12000);
+  try{
+    const r=await fetch(url,{signal:c.signal,cache:'no-store'});
+    if(!r.ok) throw new Error(r.status);
+    const v=await r.json();
+    cache.set(url,{t:Date.now(),v});
+    return v;
+  } finally { clearTimeout(id); }
+}
+const getTR=()=>new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date());
+
+function setPill(txt,cls){ const p=$('pill'); p.textContent=txt; p.className='pill '+(cls||''); }
+
+function kpi(label,value,cls=''){
+  return `<div class="card kpi"><div class="l">${label}</div><div class="v ${cls}">${value}</div></div>`;
+}
+
+function renderRisk(kl){
+  const o=kl.map(k=>+k[1]), h=kl.map(k=>+k[2]), l=kl.map(k=>+k[3]), c=kl.map(k=>+k[4]);
+  const ret=kl.map((k,i)=>Math.log(c[i]/o[i]));
+  const exc=kl.map((k,i)=>Math.max(Math.abs(ret[i]),Math.abs(Math.log(h[i]/o[i])),Math.abs(Math.log(l[i]/o[i]))));
+  const s8=std(ret), sd=s8*Math.sqrt(3), last=exc.slice(-50);
+  const maxWick=Math.max(...last);
+  const rows=LEV.map(L=>{
+    const a=1/L-MMR-2*TAKER;
+    const all=exc.filter(x=>x>=a).length/exc.length*100;
+    const l50=last.filter(x=>x>=a).length/last.length*100;
+    return `<tr><td>${L}x</td><td>${pct(a,3)}</td><td class="${all>30?'red':''}">${fmt(all,1)}%</td><td class="${l50>50?'red':'acc'}">${fmt(l50,1)}%</td><td class="blu">${pct(s8,3)}</td><td class="red">${pct(maxWick,2)}</td></tr>`;
+  }).join('');
+  $('riskTbl').innerHTML='<tr><th>Kaldıraç</th><th>Etkin tampon</th><th>Tüm mum aşma</th><th>Son 50 mum aşma</th><th>σ 8s</th><th>Max fitil (son 50)</th></tr>'+rows;
+  $('riskNote').textContent=`${kl.length} adet 8s mum · günlük σ ≈ ${pct(sd,2)} · yıllıklandırılmış oynaklık ≈ ${pct(sd*Math.sqrt(365),1)} · etkin tampon = 1/L − MMR(%0,40) − 2×taker(%0,05).`;
+  return {s8, maxWick:Math.max(...last), exc50:last.filter(x=>x>=1/50-MMR-2*TAKER).length/last.length*100};
+}
+
+function renderSpread(prem, okx, bybit){
+  const rows=[];
+  for(const sym of CORE){
+    const bn=prem[sym], b=bybit[sym], o=okx[sym];
+    if(!bn||!b||o===undefined) continue;
+    const r={Binance:+bn.lastFundingRate,OKX:o,Bybit:b};
+    const lo=Object.keys(r).reduce((a,k)=>r[k]<r[a]?k:a), hi=Object.keys(r).reduce((a,k)=>r[k]>r[a]?k:a);
+    const sp=r[hi]-r[lo];
+    if(sp<=0) continue;
+    rows.push({sym,lo,hi,ann:sp*3*365*100,be:0.0015/sp*8});
+  }
+  rows.sort((a,b)=>b.ann-a.ann);
+  $('spreadTbl').innerHTML = rows.length
+    ? '<tr><th>Parite</th><th>Long → Short</th><th>Yıllık %</th><th>Başabaş</th></tr>'+rows.slice(0,8).map(x=>
+        `<tr><td>${x.sym}</td><td>${x.lo} → ${x.hi}</td><td class="${x.ann>25?'grn':''}">${fmt(x.ann,1)}%</td><td>${fmt(x.be,1)} sa</td></tr>`).join('')
+    : '<div class="empty">Borsa funding verisi bekleniyor…</div>';
+  return rows[0]||null;
+}
+
+function renderFund(prem, adl){
+  const rows=CORE.map(sym=>{
+    const p=prem[sym], f=p?+p.lastFundingRate*100:null, basis=p?(p.markPrice-p.indexPrice)/p.indexPrice*100:null;
+    return `<tr><td>${sym}</td><td class="${f!==null&&Math.abs(f)>=0.05?'acc':''}">${f===null?'—':fmt(f,4)+'%'}</td><td>${basis===null?'—':fmt(basis,4)+'%'}</td><td>${adl[sym]||'—'}</td></tr>`;
+  }).join('');
+  $('fundTbl').innerHTML='<tr><th>Parite</th><th>Funding/8s</th><th>Baz</th><th>ADL</th></tr>'+rows;
+}
+
+async function renderAnomalies(prem){
+  const out=[];
+  for(const sym of CORE){
+    const p=prem[sym];
+    if(p){
+      const f=+p.lastFundingRate*100, b=(p.markPrice-p.indexPrice)/p.indexPrice*100;
+      if(Math.abs(f)>=0.05) out.push({t:'FUNDING',sym,txt:`${fmt(f,4)}% / 8s`,c:'acc'});
+      if(Math.abs(b)>=0.10) out.push({t:'BAZ',sym,txt:`${fmt(b,4)}%`,c:'red'});
+    }
+    try{
+      const kl=await get(B+`klines?symbol=${sym}&interval=8h&limit=100`,300000);
+      const v=kl.map(k=>+k[5]), m=v.reduce((a,x)=>a+x,0)/v.length, z=(v[v.length-1]-m)/(std(v)||1);
+      if(z>=2.5) out.push({t:'HACİM',sym,txt:`z = ${fmt(z,2)} · ${fmt(v[v.length-1],0)}`,c:'grn'});
+    }catch(e){}
+  }
+  out.sort((a,b)=>b.t.localeCompare(a.t));
+  $('anomList').innerHTML=out.length?out.slice(0,8).map(x=>
+    `<div class="row"><span><b>${x.sym}</b><span class="tag">${x.t}</span></span><span class="${x.c}">${x.txt}</span></div>`).join('')
+    : '<div class="empty">Eşik aşan anomali yok · tarama aktif.</div>';
+  return out.length;
+}
+
+async function renderDeskState(){
+  try{
+    const s=await get('state.json?t='+Math.floor(Date.now()/60000),60000);
+    $('deskState').innerHTML=`<div class="row"><span>Son güncelleme</span><b>${s.updated_tr||'—'}</b></div>`+
+      `<div class="row"><span>Son tarama</span><b>${s.last_scan||'—'}</b></div>`+
+      `<div class="row"><span>Test / kabul / red</span><b>${s.experiments??'—'} / ${s.accepted??'—'} / ${s.rejected??'—'}</b></div>`+
+      `<div class="row"><span>Paper durum</span><b>${s.paper_note||'henüz yok'}</b></div>`+
+      `<div class="row"><span>Rapor</span><b>${s.last_report||'—'}</b></div>`;
+  }catch(e){
+    $('deskState').innerHTML='<div class="empty">Canlı piyasa verisi aktif; yerel masa raporu henüz bağlanmadı.</div>';
+  }
+}
+
+async function render(){
+  try{
+    const [kl, fund, prem, adlAll, byAll, okRes]=await Promise.allSettled([
+      get(B+'klines?symbol=BTCUSDT&interval=8h&limit=500',25000),
+      get(B+'fundingRate?symbol=BTCUSDT&limit=2',25000),
+      get(B+'premiumIndex',25000),
+      get(B+'symbolAdlRisk',25000),
+      get('https://api.bybit.com/v5/market/tickers?category=linear',25000),
+      Promise.allSettled(CORE.map(s=>get('https://www.okx.com/api/v5/public/funding-rate?instId='+s.replace('USDT','')+'-USDT-SWAP',25000)))
+    ]);
+    const ok = v => v.status==='fulfilled'?v.value:null;
+    const premArr=ok(prem)||[];
+    const premMap=Object.fromEntries(premArr.map(x=>[x.symbol,x]));
+    const adlArr=ok(adlAll)||[];
+    const adlMap=Object.fromEntries(adlArr.map(x=>[x.symbol,x.adlRisk]));
+    const byList=(ok(byAll)?.result?.list)||[];
+    const byMap=Object.fromEntries(byList.map(x=>[x.symbol,x.fundingRate?+x.fundingRate:undefined]));
+    const okMap={};
+    (ok(okRes)||[]).forEach((r,i)=>{ if(r.status==='fulfilled' && r.value?.data?.[0]?.fundingRate!==undefined) okMap[CORE[i]]=+r.value.data[0].fundingRate; });
+
+    if(!ok(kl)) throw new Error('Binance klines erişilemedi');
+    const rk=renderRisk(ok(kl));
+    const top=renderSpread(premMap,okMap,byMap);
+    renderFund(premMap,adlMap);
+    const nAnom=await renderAnomalies(premMap);
+    await renderDeskState();
+
+    const btc=premMap['BTCUSDT'], mark=btc?+btc.markPrice:+(ok(fund)?.[0]?.markPrice||0);
+    const basis=btc?(btc.markPrice-btc.indexPrice)/btc.indexPrice*100:0;
+    $('kpis').innerHTML=
+      kpi('BTC Mark',fmt(mark,1))+
+      kpi('BTC Baz',pct(basis,4),Math.abs(basis)>=0.1?'red':'')+
+      kpi('Son Funding (BTC)',btc?pct(+btc.lastFundingRate,5):'—')+
+      kpi('ADL · BTC',adlMap['BTCUSDT']||'—',adlMap['BTCUSDT']==='HIGH'?'red':'grn')+
+      kpi('50x Son-50 Aşma',fmt(rk.exc50,1)+'%','red')+
+      kpi('Max Fitil (son 50)',pct(rk.maxWick,2),'red')+
+      kpi('Lider Yıllık Spread',top?fmt(top.ann,1)+'% '+top.sym:'—','grn')+
+      kpi('Anomali Sayısı',String(nAnom),nAnom?'acc':'');
+    $('clock').textContent=getTR()+' TR';
+    setPill('CANLI · 6 kaynak','');
+  }catch(e){
+    setPill('BAĞLANTI HATASI','err');
+    $('clock').textContent=getTR()+' TR';
+    console.error('desk render error:',e);
+  }
+}
+
+function tick(){ countdown--; if(countdown<=0){countdown=30; render();} $('countdown').textContent=countdown+' sn'; }
+$('refresh').onclick=()=>{countdown=30; render();};
+render();
+timer=setInterval(tick,1000);
+</script>
+</body>
+</html>
