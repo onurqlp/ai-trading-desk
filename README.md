@@ -52,6 +52,16 @@ desk/.venv/Scripts/python.exe -m pytest -q desk/tests
 > her 15 dk'da veri/anomali/state senkronu, 02:00 gece hazırlığı, 07:00 günlük rapor.
 | `pipeline.py` | Hipotez → backtest → doğrulama → `experiments` | `--research` |
 
+## Sahte kasa ($100, paper-only)
+`paper_wallet.py` gerçek açık markPrice ile değerlenen $100'luk simülasyon kasasıdır:
+```powershell
+desk/.venv/Scripts/python.exe -m desk.paper_wallet --init
+desk/.venv/Scripts/python.exe -m desk.paper_wallet --status
+desk/.venv/Scripts/python.exe -m desk.paper_wallet --buy BTCUSDT 0.0003
+desk/.venv/Scripts/python.exe -m desk.paper_wallet --sell BTCUSDT 0.0003
+```
+Canlı HUD sağ üstteki büyük rakam **kasa varlığı** (`$100,00`), alt satırda başlangıç/PnL ve canlı BTC mark gösterilir. Alım/satım `07_risk_manager` + nakit yeterliliğinden geçer; komisyon %0,05 düşülür; gerçek emir/anahtar yok.
+
 ## Veri ve güvenlik
 - DuckDB: `data/desk.duckdb` (`candles`, `funding`, `premium_index`, `anomalies`, `hypotheses`, `experiments`, `paper_orders`, `reports`, `state`).
 - `risk_limits.json` değiştirilirse tüm emirler **fail-closed** reddedilir; risk limitlerini değiştiren API yoktur.
