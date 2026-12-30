@@ -59,6 +59,18 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS state (
   key VARCHAR PRIMARY KEY, value_json VARCHAR, updated_tr VARCHAR
 );
+CREATE TABLE IF NOT EXISTS paper_wallet (
+  id VARCHAR PRIMARY KEY, base_currency VARCHAR, starting_cash DOUBLE,
+  cash DOUBLE, created_tr VARCHAR
+);
+CREATE TABLE IF NOT EXISTS paper_positions (
+  symbol VARCHAR PRIMARY KEY, qty DOUBLE, avg_price DOUBLE, opened_tr VARCHAR
+);
+CREATE TABLE IF NOT EXISTS paper_trades (
+  id VARCHAR PRIMARY KEY, ts_ms BIGINT, symbol VARCHAR, side VARCHAR,
+  qty DOUBLE, price DOUBLE, fee DOUBLE, cash_after DOUBLE,
+  realized_pnl DOUBLE, note VARCHAR
+);
 """
 
 

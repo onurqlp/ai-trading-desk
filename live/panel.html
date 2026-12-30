@@ -121,9 +121,9 @@ footer{padding:6px 10px 10px;border-top:1px solid var(--line);color:var(--mut);f
       <div><h1 class="title">AI TRADING DESK · CANLI HUD</h1><div class="meta" id="meta">—</div></div>
     </div>
     <div class="right">
-      <div class="blabel">BTC MARK · GERÇEK PİYASA</div>
+      <div class="blabel" id="balLabel">SAHTE KASA · PAPER-ONLY</div>
       <div class="balance" id="balance">—</div>
-      <div class="sub" id="subbal">paper-only · gerçek emir 0</div>
+      <div class="sub" id="subbal"><span id="walletPnl">başlangıç $100</span> · BTC <span id="btcMark">—</span></div>
     </div>
   </div>
 
@@ -299,8 +299,13 @@ async function render(){
     const btc=premMap.BTCUSDT;
     const sourceAge=numeric(btc?.time)?Date.now()-Number(btc.time):null;
     const btcTimeStatus=sourceAge===null||sourceAge< -30000?'ZAMAN BELİRSİZ':sourceAge>120000?'ESKİ BTC VERİSİ':'BTC kaynak '+Math.max(0,Math.floor(sourceAge/1000))+' sn';
-    $('balance').textContent=numeric(btc?.markPrice)?'$'+fmt(btc.markPrice,1):'—';
-    $('subbal').textContent=`baz ${pct(baseOf(btc),4)} · ADL ${adlMap.BTCUSDT||'—'} · ${btcTimeStatus} · paper-only`;
+    const w=st&&st.wallet;
+    if(w) window._wallet=Object.assign({},w);
+    $('balance').textContent=w&&numeric(w.equity)?'$'+fmt(w.equity,2):'—';
+    $('walletPnl').textContent=w&&numeric(w.equity)
+      ?`başlangıç $${fmt(w.starting_cash,0)} · PnL ${numeric(w.total_pnl)?(w.total_pnl>=0?'+':'')+'$'+fmt(w.total_pnl,2):'—'} (${numeric(w.total_pnl_pct)?fmt(w.total_pnl_pct,2)+'%':'—'})`
+      :'kasa verisi yok · gerçek emir 0';
+    $('btcMark').textContent=numeric(btc?.markPrice)?'$'+fmt(btc.markPrice,1):'—';
     $('meta').textContent=`${DAY()} · ${TR()} TR · ${kb||ke?'1 DK MUM VERİSİ':'MUM VERİSİ YOK'} · PAPER`;
     $('meta').title=snapshot+(numeric(btc?.time)&&Number.isFinite(new Date(+btc.time).getTime())?' · BTC kaynak zamanı: '+new Date(+btc.time).toISOString():' · BTC kaynak zamanı yok');
     $('snapshot').textContent=snapshot;
@@ -390,11 +395,23 @@ async function liveTick(){
       }
       const px=$('px_'+sym); if(px) px.textContent='CANLI $'+fmt(p,1)+' · 2 sn';
       if(sym==='BTCUSDT'){
-        const bal=$('balance'); bal.textContent='$'+fmt(p,1);
+        const bm=$('btcMark'); if(bm) bm.textContent='$'+fmt(p,1);
+        // Kasa bakiyesi state.json'dan gelir; pozisyon varsa canlı fiyatla değerlenir.
+        const w=window._wallet;
+        if(w&&Array.isArray(w.positions)&&w.positions.length){
+          const mv=w.positions.reduce((s,q)=>s+q.qty*(q.symbol===sym?p:(q.mark||0)),0);
+          const eq=w.cash+mv;
+          const bal=$('balance'); bal.textContent='$'+fmt(eq,2);
+          window._wallet.equity=eq;
+          window._wallet.total_pnl=eq-w.starting_cash;
+          window._wallet.total_pnl_pct=(eq/w.starting_cash-1)*100;
+          $('walletPnl').textContent=`başlangıç $${fmt(w.starting_cash,0)} · PnL ${(window._wallet.total_pnl>=0?'+':'')+'$'+fmt(window._wallet.total_pnl,2)} (${fmt(window._wallet.total_pnl_pct,2)}%)`;
+        }
         if(prev!==undefined&&prev!==p){
-          bal.classList.remove('flash-up','flash-dn');
-          void bal.offsetWidth;
-          bal.classList.add(p>prev?'flash-up':'flash-dn');
+          const bm2=$('btcMark');
+          bm2.classList.remove('flash-up','flash-dn');
+          void bm2.offsetWidth;
+          bm2.classList.add(p>prev?'flash-up':'flash-dn');
         }
       }
     }

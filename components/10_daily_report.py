@@ -67,6 +67,13 @@ def build(con=None):
         "INSERT INTO reports VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET content_md=excluded.content_md",
         (f"daily_{day}", now_tr.strftime("%Y-%m-%d %H:%M:%S TR"), md),
     )
+    wallet = None
+    try:
+        import importlib
+
+        wallet = importlib.import_module("desk.paper_wallet").snapshot(con=con)
+    except Exception:
+        wallet = None
     plog = []
     for r in con.execute(
         "SELECT ts_ms, symbol, side, qty*price FROM paper_orders ORDER BY ts_ms DESC LIMIT 5"
@@ -74,6 +81,7 @@ def build(con=None):
         ts = dt.datetime.fromtimestamp(r[0] / 1000, TR).strftime("%H:%M")
         plog.append({"t": ts, "sym": r[1], "side": r[2], "notional": r[3]})
     state = {
+        "wallet": wallet,
         "paper_log": plog,
         "updated_tr": now_tr.strftime("%Y-%m-%d %H:%M:%S TR"),
         "last_scan": now_tr.strftime("%Y-%m-%d %H:%M:%S TR"),
