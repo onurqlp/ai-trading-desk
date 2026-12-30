@@ -17,6 +17,7 @@ import time
 
 from . import auto_deploy
 from . import config as C
+from . import paper_strategy
 from . import storage as S
 
 TR = dt.timezone(dt.timedelta(hours=3))
@@ -45,6 +46,7 @@ def run_once(verbose=True):
     for name, fn in (
         ("market_data", lambda: _mod(1).snapshot()),
         ("anomaly_scanner", lambda: _mod(2).scan()),
+        ("paper_strategy", lambda: paper_strategy.run_once()["signal"]),
         ("daily_report", lambda: _mod(10).build()[0]),
         ("state_auto_deploy", lambda: auto_deploy.sync()["status"]),
     ):
@@ -78,6 +80,9 @@ def run_loop():
     sched.add_job(lambda: _mod(2).scan(), "interval", minutes=15, id="anomaly_scan")
     sched.add_job(
         lambda: auto_deploy.sync(), "interval", minutes=15, id="state_auto_deploy"
+    )
+    sched.add_job(
+        lambda: paper_strategy.run_once(), "interval", minutes=5, id="paper_strategy"
     )
     sched.add_job(run_once, "cron", hour=2, minute=0, id="night_research_prep")
     sched.add_job(

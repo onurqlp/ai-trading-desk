@@ -302,8 +302,10 @@ async function render(){
     const w=st&&st.wallet;
     if(w) window._wallet=Object.assign({},w);
     $('balance').textContent=w&&numeric(w.equity)?'$'+fmt(w.equity,2):'—';
+    const wp=numeric(w?.total_pnl)?(Math.abs(w.total_pnl)<0.005?0:Number(w.total_pnl)):null;
+    const wpp=numeric(w?.total_pnl_pct)?(Math.abs(w.total_pnl_pct)<0.005?0:Number(w.total_pnl_pct)):null;
     $('walletPnl').textContent=w&&numeric(w.equity)
-      ?`başlangıç $${fmt(w.starting_cash,0)} · PnL ${numeric(w.total_pnl)?(w.total_pnl>=0?'+':'')+'$'+fmt(w.total_pnl,2):'—'} (${numeric(w.total_pnl_pct)?fmt(w.total_pnl_pct,2)+'%':'—'})`
+      ?`başlangıç $${fmt(w.starting_cash,0)} · PnL ${wp!==null?(wp>=0?'+':'')+'$'+fmt(wp,2):'—'} (${wpp!==null?fmt(wpp,2)+'%':'—'})`
       :'kasa verisi yok · gerçek emir 0';
     $('btcMark').textContent=numeric(btc?.markPrice)?'$'+fmt(btc.markPrice,1):'—';
     $('meta').textContent=`${DAY()} · ${TR()} TR · ${kb||ke?'1 DK MUM VERİSİ':'MUM VERİSİ YOK'} · PAPER`;
@@ -405,7 +407,9 @@ async function liveTick(){
           window._wallet.equity=eq;
           window._wallet.total_pnl=eq-w.starting_cash;
           window._wallet.total_pnl_pct=(eq/w.starting_cash-1)*100;
-          $('walletPnl').textContent=`başlangıç $${fmt(w.starting_cash,0)} · PnL ${(window._wallet.total_pnl>=0?'+':'')+'$'+fmt(window._wallet.total_pnl,2)} (${fmt(window._wallet.total_pnl_pct,2)}%)`;
+          const lp=Math.abs(window._wallet.total_pnl)<0.005?0:window._wallet.total_pnl;
+          const lpp=Math.abs(window._wallet.total_pnl_pct)<0.005?0:window._wallet.total_pnl_pct;
+          $('walletPnl').textContent=`başlangıç $${fmt(w.starting_cash,0)} · PnL ${(lp>=0?'+':'')+'$'+fmt(lp,2)} (${fmt(lpp,2)}%)`;
         }
         if(prev!==undefined&&prev!==p){
           const bm2=$('btcMark');
