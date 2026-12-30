@@ -4,24 +4,15 @@
     "paper_only": true,
     "base": "USD",
     "starting_cash": 100.0,
-    "cash": 89.995,
-    "positions": [
-      {
-        "symbol": "BTCUSDT",
-        "qty": 0.00020675042453638842,
-        "avg_price": 48367.49439535,
-        "mark": 48392.94103876,
-        "value": 10.005261104328044,
-        "unrealized_pnl": 0.0052611043280442445
-      }
-    ],
-    "market_value": 10.0053,
-    "equity": 100.0003,
-    "total_pnl": 0.0003,
-    "total_pnl_pct": 0.0003,
-    "realized_pnl": 0.0,
-    "n_trades": 1,
-    "updated_tr": "2026-12-30 23:04:46 TR"
+    "cash": 100.17,
+    "positions": [],
+    "market_value": 0.0,
+    "equity": 100.17,
+    "total_pnl": 0.17,
+    "total_pnl_pct": 0.17,
+    "realized_pnl": 0.185,
+    "n_trades": 6,
+    "updated_tr": "2026-12-31 02:00:07 TR"
   },
   "paper_log": [
     {
@@ -31,13 +22,13 @@
       "notional": 96.0
     }
   ],
-  "updated_tr": "2026-12-30 23:04:46 TR",
-  "last_scan": "2026-12-30 23:04:46 TR",
+  "updated_tr": "2026-12-31 02:00:07 TR",
+  "last_scan": "2026-12-31 02:00:07 TR",
   "experiments": 10,
   "accepted": 0,
   "rejected": 10,
-  "anomalies": 11,
+  "anomalies": 12,
   "paper_orders": 1,
   "paper_note": "1 paper emir · gerçek emir 0",
-  "last_report": "daily_2026-12-30.md"
+  "last_report": "daily_2026-12-31.md"
 }
