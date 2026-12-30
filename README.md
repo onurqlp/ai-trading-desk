@@ -62,6 +62,11 @@ desk/.venv/Scripts/python.exe -m desk.paper_wallet --sell BTCUSDT 0.0003
 ```
 Canlı HUD sağ üstteki büyük rakam **kasa varlığı** (`$100,00`), alt satırda başlangıç/PnL ve canlı BTC mark gösterilir. Alım/satım `07_risk_manager` + nakit yeterliliğinden geçer; komisyon %0,05 düşülür; gerçek emir/anahtar yok.
 
+**Otomatik paper strateji** (`paper_strategy.py`, `scheduler --loop` içinde her 5 dk):
+gerçek 1 dk BTCUSDT EMA8/EMA21 yönü, long-only, **kaldıraç yok**, işlem başına ≤%10 kasa,
+nakit + risk kapısı; ilk işlem `23:04 TR BUY 0,00020675 BTC @ $48.367,49 = $10 nominal, fee $0,005`.
+Kâr/zarar gerçek fiyattan dürürüst kaydedilir; komisyon nedeniyle kenarsız strateji kasa erir.
+
 ## Veri ve güvenlik
 - DuckDB: `data/desk.duckdb` (`candles`, `funding`, `premium_index`, `anomalies`, `hypotheses`, `experiments`, `paper_orders`, `reports`, `state`).
 - `risk_limits.json` değiştirilirse tüm emirler **fail-closed** reddedilir; risk limitlerini değiştiren API yoktur.
